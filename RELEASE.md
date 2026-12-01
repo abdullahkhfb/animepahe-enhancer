@@ -13,22 +13,23 @@ just the human-readable "what changed and why."
 
 ## Contents
 
-- [How to write a release entry](#how-to-write-a-release-entry)
-- [Keeping this file manageable](#keeping-this-file-manageable)
-- [Unreleased](#unreleased)
-- [v0.3.1.22 — 2026-11-23](#v03122--2026-11-23)
-- [v0.3.1.21 — 2026-11-18](#v03121--2026-11-18)
-- [v0.3.1.20 — 2026-11-13](#v03120--2026-11-13)
-- [v0.3.1.19 — 2026-11-04](#v03119--2026-11-04)
-- [v0.3.1.18 — 2026-11-01](#v03118--2026-11-01)
-- [v0.3.1.17 — 2026-10-21](#v03117--2026-10-21)
-- [v0.3.1.16 — 2026-10-21](#v03116--2026-10-21)
-- [v0.3.1.5 — 2026-10-13](#v0315--2026-10-13)
-- [v0.3.1.2 — 2026-09-13](#v0312--2026-09-13)
-- [v0.3.1.1 — 2026-09-05](#v0311--2026-09-05)
-- [v0.3.1.0 — 2026-08-03](#v0310--2026-08-03)
-- [v0.3.0.0 — 2026-08-02](#v0300--2026-08-02)
-- [v0.2.0.1 — 2026-07-20](#v0201--2026-07-20)
+*   [How to write a release entry](#how-to-write-a-release-entry)
+*   [Keeping this file manageable](#keeping-this-file-manageable)
+*   [Unreleased](#unreleased)
+*   [v0.3.1.23 — 2026-12-01](#v03123--2026-12-01)
+*   [v0.3.1.22 — 2026-11-23](#v03122--2026-11-23)
+*   [v0.3.1.21 — 2026-11-18](#v03121--2026-11-18)
+*   [v0.3.1.20 — 2026-11-13](#v03120--2026-11-13)
+*   [v0.3.1.19 — 2026-11-04](#v03119--2026-11-04)
+*   [v0.3.1.18 — 2026-11-01](#v03118--2026-11-01)
+*   [v0.3.1.17 — 2026-10-21](#v03117--2026-10-21)
+*   [v0.3.1.16 — 2026-10-21](#v03116--2026-10-21)
+*   [v0.3.1.5 — 2026-10-13](#v0315--2026-10-13)
+*   [v0.3.1.2 — 2026-09-13](#v0312--2026-09-13)
+*   [v0.3.1.1 — 2026-09-05](#v0311--2026-09-05)
+*   [v0.3.1.0 — 2026-08-03](#v0310--2026-08-03)
+*   [v0.3.0.0 — 2026-08-02](#v0300--2026-08-02)
+*   [v0.2.0.1 — 2026-07-20](#v0201--2026-07-20)
 
 ## How to write a release entry
 
@@ -78,6 +79,45 @@ the template above, that's a lot of releases — but if it ever gets close:
     history regardless of what's mirrored here.
 
 ## Unreleased
+
+## v0.3.1.23 — 2026-12-01
+
+Adds a poster grid for the home page and a Dubbed view that lists the newest
+dub of each show, so dubbed episodes now have their own section.
+
+### Added in v0.3.1.23
+
+- **Poster grid**: the home page's Latest Releases list shows each anime's
+  poster instead of the episode thumbnail, as poster cards with the title and
+  episode number over the art, the usual DUB / SUB ONLY badges, a dub-coverage
+  bar and a page switcher. It is a sub-option of DUB Detector (**Poster
+  grid**, on by default). If the release feed can't be loaded, the site's own
+  list is restored untouched.
+- **Dubbed view**: dubbed episodes are now separated into their own section. A
+  **Releases / Dubbed** switch next to the heading, with a live count of dubbed
+  shows, moves between all releases and the dubbed ones. **Dubbed** lists the
+  newest dubbed episode of each show under the heading **Latest Dub Releases**;
+  the cards use posters instead of episode thumbnails, and clicking one plays
+  that episode directly. When the sub is ahead, the card says so (`Sub is 2
+  ahead`). Opening the view checks one page of releases, and **Check more
+  releases** adds one page at a time, so it stays light on animepahe's servers.
+  It is a nested sub-option (**Dubbed view**, on by default) that is dimmed
+  unless **Poster grid** and **Scan homepage cards** are on, and your last view
+  is remembered.
+- **Poster cache**: posters are fetched only for cards near the screen and
+  cached for 30 days.
+- **Screenshots**: a Dubbed view screenshot (`sc10`) with a 1280 × 800 store
+  copy, and the popup screenshot is refreshed for this version.
+
+### Changed in v0.3.1.23
+
+- **Popup**: slightly tighter spacing in the Features tab so it still fits
+  without scrolling with the new DUB Detector sub-options open (the tallest
+  state is 554px, inside the 600px the browser allows).
+
+[Full changelog][full-changelog-v23]
+
+[full-changelog-v23]: https://github.com/abdullahkhfb/animepahe-enhancer/compare/v0.3.1.22...v0.3.1.23
 
 ## v0.3.1.22 — 2026-11-23
 

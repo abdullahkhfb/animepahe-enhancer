@@ -38,19 +38,30 @@ export function FeatureRow({ feature, enabled, subopts = [], onToggle, onClear, 
     : null;
   const statRow = onClear ? h("div", { class: "feature-stat" }, chip, clearBtn) : null;
 
-  const subRows = subopts.map((opt) =>
-    h(
+  const subToggles = new Map();
+  const subRowEls = new Map();
+  const subRows = subopts.map((opt) => {
+    const subToggle = Toggle({
+      label: opt.label,
+      checked: opt.checked,
+      small: true,
+      onChange: opt.onChange,
+    });
+    const row = h(
       "div",
-      { class: "subopt" },
+      { class: `subopt${opt.child ? " is-child" : ""}` },
       h(
         "div",
         { class: "subopt-text" },
         h("span", { class: "subopt-label" }, opt.label),
         h("span", { class: "subopt-note" }, opt.note),
       ),
-      Toggle({ label: opt.label, checked: opt.checked, small: true, onChange: opt.onChange }),
-    ),
-  );
+      subToggle,
+    );
+    subToggles.set(opt.key, subToggle);
+    subRowEls.set(opt.key, row);
+    return row;
+  });
   const note = feature.note ? h("p", { class: "feature-note" }, feature.note) : null;
 
   const body = h("div", { class: "feature-body", id: bodyId, hidden: !open }, statRow, subRows, note);
@@ -79,6 +90,11 @@ export function FeatureRow({ feature, enabled, subopts = [], onToggle, onClear, 
     setEnabled(v) {
       toggle.setChecked(v);
       el.classList.toggle("is-on", v);
+    },
+    /** Dims a sub-option whose prerequisites are off, and makes it inert. */
+    setSubDisabled(key, disabled) {
+      subToggles.get(key)?.setDisabled(disabled);
+      subRowEls.get(key)?.classList.toggle("is-disabled", disabled);
     },
     setStat(text, canClear) {
       chip.textContent = text;

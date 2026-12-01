@@ -18,7 +18,7 @@ animepahe Enhancer makes watching anime on animepahe nicer.
 **Features**
 
 - **Continue Watching** — resume exactly where you left off
-- **DUB Detector** — see which episodes have English dubs
+- **DUB Detector** — see which episodes have English dubs, with a poster grid and a Dubbed view of the newest dubs on the home page
 - **Smart Search** — find shows by romaji, English, or alternate titles
 - **Intro / Outro Skip** — skip automatically or with one click
 - **Binge Watch** — auto-play the next episode, with a short cancel window
@@ -33,3 +33,26 @@ No account, analytics, or telemetry. Watch history and settings stay on your dev
 
 - [Feature documentation](https://github.com/abdullahkhfb/animepahe-enhancer/blob/main/docs/FEATURES.md)
 - [Source code, issues & release notes](https://github.com/abdullahkhfb/animepahe-enhancer)
+
+## Store screenshots
+
+Every store wants 1280 × 800 images. The ready-sized copies live in
+[`screenshots/`](/screenshots) next to the full-size originals, named
+`scN_1280x800.png`:
+
+| File                    | Shows                                                      |
+| ----------------------- | ---------------------------------------------------------- |
+| `sc1_1280x800.png`      | Home page with DUB coverage meters and SUB ONLY badges     |
+| `sc2_1280x800.png`      | Episode list with the dubbed summary bar                   |
+| `sc3_1280x800.png`      | Player page with the inline DUB badge                      |
+| `sc4_1280x800.png`      | Continue Watching shelf                                    |
+| `sc5_1280x800.png`      | The popup: Features, Advanced and Links tabs               |
+| `sc6_1280x800.png`      | Skip Intro button and progress bar highlights              |
+| `sc7_1280x800.png`      | Browse with combined filters                               |
+| `sc8_1280x800.png`      | Schedule by day                                            |
+| `sc9_1280x800.png`      | Schedule with the new-episode bell open                    |
+| `sc10_1280x800.png`     | Home page in the Dubbed view (Latest Dub Releases)         |
+
+Use up to five (Chrome Web Store, Edge) or as many as the store accepts
+(Firefox). Make a new one by scaling the full-size screenshot onto a black
+1280 × 800 canvas.

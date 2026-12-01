@@ -18,5 +18,8 @@ export function Toggle({ label, checked = false, small = false, onChange }) {
     onChange?.(next);
   });
   el.setChecked = (v) => el.setAttribute("aria-checked", String(v));
+  el.setDisabled = (v) => {
+    el.disabled = !!v;
+  };
   return el;
 }

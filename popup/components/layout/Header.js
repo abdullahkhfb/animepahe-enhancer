@@ -5,7 +5,7 @@ export function Header({ version }) {
   return h(
     "header",
     { class: "header" },
-    h("span", { class: "header-mark" }, ApMark({ size: 36 })),
+    h("span", { class: "header-mark" }, ApMark({ size: 32 })),
     h(
       "div",
       { class: "header-titles" },

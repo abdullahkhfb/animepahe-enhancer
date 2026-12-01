@@ -13,6 +13,8 @@ const CW_KEY = "ape_cw_v1";
 // Must match CACHE_PFX in smart-search.js.
 const SS_CACHE_PREFIX = "ape_ss_";
 
+const DUB_CACHE_PREFIXES = ["d2_", "h3_", "h2_", "p2_"];
+
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const STATS = {
@@ -30,8 +32,9 @@ const STATS = {
     clear: () => chrome.storage.local.remove(CW_KEY),
   },
   dub: {
-    read: () => countPrefixed(["d2_", "h2_"]),
-    clear: () => removePrefixed(["d2_", "h2_"]),
+    // d2_ episodes, h3_ show stats, p2_ poster URLs (h2_ is the pre-poster-grid format).
+    read: () => countPrefixed(["d2_", "h3_", "p2_"]),
+    clear: () => removePrefixed(DUB_CACHE_PREFIXES),
   },
   ss: {
     read: () => countPrefixed([SS_CACHE_PREFIX]),
@@ -88,7 +91,20 @@ export async function initFeaturesTab({ panel, timeline, notifyReload }) {
   async function save(patch) {
     settings = await storage.setSettings(patch);
     timeline.update(states());
+    syncSubDependencies();
     notifyReload();
+  }
+
+  // A sub-option that needs other options (e.g. the Dubbed view needs the
+  // poster grid and homepage scanning) is dimmed and inert while they are off.
+  function syncSubDependencies() {
+    for (const feature of FEATURES) {
+      for (const item of FEATURE_SUBOPTIONS[feature.id] ?? []) {
+        if (!item.requires) continue;
+        const met = item.requires.every((key) => settings[key] ?? true);
+        rows.get(feature.id)?.setSubDisabled(item.key, !met);
+      }
+    }
   }
 
   const rows = new Map();
@@ -100,6 +116,7 @@ export async function initFeaturesTab({ panel, timeline, notifyReload }) {
       key: item.key,
       label: item.label,
       note: item.note,
+      child: item.child,
       checked: settings[item.key] ?? item.default,
       onChange: (checked) => save({ [item.key]: checked }),
     }));
@@ -123,6 +140,7 @@ export async function initFeaturesTab({ panel, timeline, notifyReload }) {
     list.append(row.el);
   }
   panel.append(list);
+  syncSubDependencies();
 
   async function refresh(id) {
     const { text, canClear } = await STATS[id].read();

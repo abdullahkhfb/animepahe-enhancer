@@ -23,13 +23,17 @@ export function isChallengePage() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function whenSiteReady({ challengeTimeoutMs = 5 * 60_000, settleMs = 800 } = {}) {
+export async function whenSiteReady({
+  challengeTimeoutMs = 5 * 60_000,
+  settleMs = 800,
+  waitForLoad = true,
+} = {}) {
   const t0 = Date.now();
   while (isChallengePage()) {
     if (Date.now() - t0 > challengeTimeoutMs) return false;
     await sleep(500);
   }
-  if (document.readyState !== "complete") {
+  if (waitForLoad && document.readyState !== "complete") {
     await new Promise((r) => window.addEventListener("load", r, { once: true }));
   }
   if (settleMs > 0) await sleep(settleMs);

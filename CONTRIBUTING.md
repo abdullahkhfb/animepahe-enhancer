@@ -363,7 +363,7 @@ conventions already in the codebase:
     colours), 4px corners for badges and buttons, fully rounded pills for status
     messages
 
-*   **Storage keys**: Use established key prefixes (`ape_`, `d2_`, `h2_`)
+*   **Storage keys**: Use established key prefixes (`ape_`, `d2_`, `h3_`, `p2_`)
     and document new keys in `storage.js` or the relevant helper
 
 ## Submitting a pull request

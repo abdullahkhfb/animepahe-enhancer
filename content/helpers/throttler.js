@@ -83,11 +83,7 @@ export class RequestThrottler {
       const result = await this._attempt(task.url, task.wantJson, task.plain);
       task.resolve(result);
     } catch (err) {
-      if (err.isCfChallenge) {
-        // Retries cannot solve a Cloudflare challenge.
-        this._backoffUntil = Math.max(this._backoffUntil, Date.now() + 60_000);
-        task.reject(err);
-      } else if (err.rateLimited && task.retries < task.maxRetries) {
+      if (err.rateLimited && task.retries < task.maxRetries) {
         const serverHint = err.retryAfterMs ?? 0;
         const expBackoff = this._baseBackoff * Math.pow(2, task.retries);
         const jitter = Math.random() * expBackoff * 0.5;

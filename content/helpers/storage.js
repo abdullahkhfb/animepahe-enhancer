@@ -2,6 +2,7 @@ export const KEYS = {
   SETTINGS: "ape_settings",
   CONTINUE_WATCHING: "ape_cw_v1",
   CW_SNAPSHOTS: "ape_cw_snaps",
+  PG_VIEW: "ape_pg_view",
 };
 
 export const CW_MAX_ENTRIES = 24;
@@ -21,6 +22,20 @@ export const FEATURE_SUBOPTIONS = {
       label: "Scan homepage cards",
       note: "Also check homepage cards.",
       default: true,
+    },
+    {
+      key: "dubPosterGridEnabled",
+      label: "Poster grid",
+      note: "Latest Releases as poster cards.",
+      default: true,
+    },
+    {
+      key: "dubDubbedViewEnabled",
+      label: "Dubbed view",
+      note: "Switch to the newest dub of each show.",
+      default: true,
+      child: true,
+      requires: ["dubHomeScanEnabled", "dubPosterGridEnabled"],
     },
   ],
   is: [

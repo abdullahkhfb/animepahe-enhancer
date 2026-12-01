@@ -115,7 +115,7 @@ not in scope.
     open-anime-timestamps database (~27 MB) is stored in IndexedDB. The
     extension does not read browser cookies or page `localStorage`; same-site
     requests may send the browser's normal site credentials. Keys include
-    `ape_settings`, `ape_cw_v1`, `ape_cw_snaps`, `d2_`, `h2_`, `ape_ss_`,
+    `ape_settings`, `ape_cw_v1`, `ape_cw_snaps`, `d2_`, `h3_`, `p2_`, `ape_pg_view`, `ape_ss_`,
     `ape_isid_`, and `ape_is_db_meta`.
 
 *   **Network**: Outbound requests go to `graphql.anilist.co` (Smart Search +

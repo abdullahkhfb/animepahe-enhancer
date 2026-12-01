@@ -41,7 +41,9 @@ openings/endings for you.
 
 *   **DUB Detector** — Flags dubbed and sub-only episodes with badges, home-card
     coverage meters, and an episode-list summary bar so you don't have to open
-    an episode to find out. [Details](/docs/FEATURES.md#dub-detector)
+    an episode to find out. Optionally turns the homepage into a poster grid
+    with a **Dubbed** view that jumps straight to each show's newest dub.
+    [Details](/docs/FEATURES.md#dub-detector)
 
 *   **Smart Search** — Finds a show even if you search by an English title, a
     nickname, or a synonym in a different language via AniList.
@@ -82,11 +84,12 @@ your device and why.
 ![Episode list showing the 6 of 9 dubbed summary bar, DUB and SUB ONLY badges, and status toast](screenshots/sc2.png)
 ![Player page showing the inline DUB badge and English audio stream options](screenshots/sc3.png)
 ![animepahe home page with the Continue Watching shelf of episode thumbnails, each with an episode number, progress bar and remove button, aligned above Latest Releases](screenshots/sc4.png)
-![The animepahe Enhancer popup (v0.3.1.22) in its Features, Advanced, and Links tabs: eight features with Continue Watching expanded, a staged DUB Detector setting, and the animepahe, project, and MalSync links](screenshots/sc5.png)
+![The animepahe Enhancer popup (v0.3.1.23) in its Features, Advanced, and Links tabs: eight features with Continue Watching expanded, a staged DUB Detector setting, and the animepahe, project, and MalSync links](screenshots/sc5.png)
 ![Player page with the Skip Intro button and intro/outro progress bar highlights](screenshots/sc6.png)
 ![Browse page filtering anime by Action and Mystery genres in grid view, with search, sorting, filters, and library controls](screenshots/sc7.png)
 ![Schedule page showing this week's airing anime by day, grouped by local air time, with bell and Library buttons on each card](screenshots/sc8.png)
 ![Schedule page with the menu bell open, listing new episodes of followed shows with a Following link in the footer](screenshots/sc9.png)
+![Home page in the Dubbed view, titled Latest Dub Releases: poster cards for the newest dubbed episode of each show, with DUB badges, episode numbers and Sub is ahead notes](screenshots/sc10.png)
 
 ## Install
 

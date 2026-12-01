@@ -1,6 +1,6 @@
 # Privacy policy for animepahe Enhancer
 
-**Last Modified:** November 23, 2026
+**Last Modified:** December 1, 2026
 
 This Privacy Policy explains how the **animepahe Enhancer** extension, published
 by **Mugen**, handles data. Transparency and strict digital privacy are core
@@ -37,7 +37,7 @@ read or store those credentials.
   browser's `chrome.storage.local` API. This watch progress data is stored
   solely on your device. It never leaves your browser and cannot be accessed
   by the developer or any external third parties.
-- **Dub Detection and UI Enhancements (`d2_`, `h2_`):** The extension analyzes
+- **Dub Detection and UI Enhancements (`d2_`, `h3_`, `p2_`):** The extension analyzes
   the Document Object Model (DOM) of the active webpage locally to apply its
   interface enhancements. DUB detection requests go to the animepahe origin
   itself through a built-in rate limiter (`RequestThrottler`) and use the

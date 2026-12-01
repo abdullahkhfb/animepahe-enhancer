@@ -1,0 +1,589 @@
+/* poster-grid.css: the DUB Detector's poster grid for the homepage.
+ *
+ * Built from the extension's own parts so it reads as one product: the DUB /
+ * SUB ONLY badges, coverage meter and SCANNING chip come straight from
+ * dub-detector.css, the grid rhythm and heading mirror Continue Watching, and
+ * the cards, play disc, pager and placeholder tones mirror Browse. Everything
+ * is scoped under .ape-pg-root so the site's own link, button and heading
+ * styles can't leak in. */
+
+:root [data-ape-pg-hide] {
+  display: none;
+}
+
+.ape-pg-root {
+  --pg-surface: #0e0e10;
+  --pg-chip: #151518;
+  --pg-chip-hover: #202024;
+  --pg-line: #202024;
+  --pg-btn: #2e3136;
+  --pg-btn-hover: #3b3f46;
+  --pg-text: #f1f1f1;
+  --pg-text-3: #b4b4bf;
+  --pg-muted: #9a9aa8;
+  --pg-brand: #d5015b;
+  --pg-brand-hover: #ee0a6f;
+  --pg-pink: #ff4d94;
+  --pg-pink-soft: #ff8fbb;
+  --pg-gap: 12px;
+  box-sizing: border-box;
+  color: var(--pg-text);
+  display: block;
+  font-family: inherit;
+  margin: 0 0 56px;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.ape-pg-root *,
+.ape-pg-root *::before,
+.ape-pg-root *::after {
+  box-sizing: border-box;
+}
+
+:root .ape-pg-root [hidden] {
+  display: none;
+}
+
+/* resets so the site's global styles don't bleed in */
+
+.ape-pg-root a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ape-pg-root button {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: normal;
+  line-height: normal;
+  margin: 0;
+  padding: 0;
+  text-transform: none;
+}
+
+.ape-pg-root button:focus-visible,
+.ape-pg-root a:focus-visible {
+  outline: 2px solid var(--pg-pink);
+  outline-offset: 2px;
+}
+
+/* heading row */
+
+.ape-pg-root .ape-pg-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  justify-content: space-between;
+  margin: 4px 0 20px;
+}
+
+.ape-pg-root .ape-pg-title {
+  color: #fff;
+  font-family: inherit;
+  font-size: var(--pg-title-size, 32px);
+  font-weight: var(--pg-title-weight, 300);
+  letter-spacing: var(--pg-title-spacing, -0.01em);
+  line-height: 1.2;
+  margin: 0;
+  padding: 0;
+}
+
+.ape-pg-root .ape-pg-seg {
+  background: var(--pg-chip);
+  border-radius: 4px;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+}
+
+.ape-pg-root .ape-pg-seg-btn {
+  align-items: center;
+  border-radius: 3px;
+  color: var(--pg-text-3);
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 500;
+  gap: 8px;
+  height: 30px;
+  padding: 0 14px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.ape-pg-root .ape-pg-seg-btn:hover {
+  background: var(--pg-chip-hover);
+  color: #fff;
+}
+
+.ape-pg-root .ape-pg-seg-btn.is-on {
+  background: var(--pg-brand);
+  color: #fff;
+}
+
+.ape-pg-root .ape-pg-count {
+  background: rgba(213, 1, 91, 0.18);
+  border-radius: 10px;
+  color: #ff5c9d;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 7px;
+}
+
+.ape-pg-root .ape-pg-seg-btn.is-on .ape-pg-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.ape-pg-root .ape-pg-count:empty {
+  display: none;
+}
+
+/* grid: same 6 / 4 / 3 / 2 column rhythm as Continue Watching above it */
+
+.ape-pg-root .ape-pg-grid {
+  display: grid;
+  gap: var(--pg-gap);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  transition: opacity 0.2s;
+}
+
+.ape-pg-root .ape-pg-grid.is-busy {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+@media (max-width: 1100px) {
+  .ape-pg-root .ape-pg-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .ape-pg-root .ape-pg-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .ape-pg-root .ape-pg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ape-pg-root .ape-pg-title {
+    font-size: 26px;
+  }
+}
+
+/* cards */
+
+.ape-pg-root .ape-pg-card {
+  aspect-ratio: 2 / 3;
+  background: #0b0b0d;
+  border-radius: 4px;
+  color: #fff;
+  display: block;
+  overflow: hidden;
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ape-pg-root .ape-pg-card:hover,
+.ape-pg-root .ape-pg-card:focus-visible {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.8);
+  transform: translateY(-3px);
+  z-index: 3;
+}
+
+.ape-pg-root .ape-pg-art {
+  inset: 0;
+  overflow: hidden;
+  position: absolute;
+}
+
+.ape-pg-root .t0 .ape-pg-art {
+  background: linear-gradient(160deg, #5a0c34, #12040c);
+}
+
+.ape-pg-root .t1 .ape-pg-art {
+  background: linear-gradient(160deg, #2e3136, #0b0b0d);
+}
+
+.ape-pg-root .t2 .ape-pg-art {
+  background: linear-gradient(160deg, #3b3f46, #09090a);
+}
+
+.ape-pg-root .t3 .ape-pg-art {
+  background: linear-gradient(160deg, #6a1745, #12040c);
+}
+
+.ape-pg-root .t4 .ape-pg-art {
+  background: linear-gradient(160deg, #202024, #050506);
+}
+
+.ape-pg-root .t5 .ape-pg-art {
+  background: linear-gradient(160deg, #4a2036, #0f0509);
+}
+
+.ape-pg-root .ape-pg-glyph {
+  bottom: -26px;
+  color: rgba(255, 255, 255, 0.07);
+  font-size: 120px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  position: absolute;
+  right: -6px;
+}
+
+.ape-pg-root .ape-pg-art img {
+  display: block;
+  height: 100%;
+  inset: 0;
+  max-width: none;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 0;
+  position: absolute;
+  transition: opacity 0.3s;
+  width: 100%;
+  z-index: 1;
+}
+
+.ape-pg-root .ape-pg-art img.is-in {
+  opacity: 1;
+}
+
+.ape-pg-root .ape-pg-meta {
+  align-items: flex-end;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0));
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  left: 0;
+  padding: 56px 12px 14px;
+  position: absolute;
+  right: 0;
+  z-index: 2;
+}
+
+.ape-pg-root .ape-pg-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ape-pg-root .ape-pg-name {
+  -webkit-box-orient: vertical;
+  color: #f1f1f1;
+  display: -webkit-box;
+  font-size: 13px;
+  font-weight: 500;
+  -webkit-line-clamp: 3;
+  line-height: 1.3;
+  overflow: hidden;
+}
+
+.ape-pg-root .ape-pg-card:hover .ape-pg-name,
+.ape-pg-root .ape-pg-card:focus-visible .ape-pg-name {
+  color: var(--pg-pink);
+}
+
+.ape-pg-root .ape-pg-lag {
+  color: var(--pg-pink-soft);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+
+.ape-pg-root .ape-pg-epwrap {
+  align-items: flex-end;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ape-pg-root .ape-pg-epwrap small {
+  color: var(--pg-pink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
+.ape-pg-root .ape-pg-ep {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* hover: dark wash and the brand play disc, as in Browse */
+
+.ape-pg-root .ape-pg-ov {
+  align-items: center;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  transition: opacity 0.2s;
+  z-index: 2;
+}
+
+.ape-pg-root .ape-pg-card:hover .ape-pg-ov,
+.ape-pg-root .ape-pg-card:focus-visible .ape-pg-ov {
+  opacity: 1;
+}
+
+.ape-pg-root .ape-pg-play {
+  align-items: center;
+  background: var(--pg-brand);
+  border-radius: 50%;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6);
+  color: #fff;
+  display: flex;
+  height: 44px;
+  justify-content: center;
+  padding-left: 2px;
+  transform: scale(0.9);
+  transition: transform 0.2s;
+  width: 44px;
+}
+
+.ape-pg-root .ape-pg-card:hover .ape-pg-play,
+.ape-pg-root .ape-pg-card:focus-visible .ape-pg-play {
+  transform: scale(1);
+}
+
+/* dub coverage bar along the bottom edge (set by the detector on each card) */
+
+.ape-pg-root .ape-pg-card[data-ape-dub='dub']::before,
+.ape-pg-root .ape-pg-card[data-ape-dub='full']::before {
+  background: rgba(255, 255, 255, 0.2);
+  bottom: 0;
+  content: '';
+  height: 3px;
+  left: 0;
+  position: absolute;
+  right: 0;
+  z-index: 4;
+}
+
+.ape-pg-root .ape-pg-card[data-ape-dub='dub']::after,
+.ape-pg-root .ape-pg-card[data-ape-dub='full']::after {
+  background: var(--pg-brand);
+  bottom: 0;
+  content: '';
+  height: 3px;
+  left: 0;
+  position: absolute;
+  transition: width 0.4s;
+  width: var(--ape-dub-pct, 0);
+  z-index: 5;
+}
+
+/* a show whose every episode is dubbed gets a quiet ring on its badge */
+
+.ape-pg-root .ape-pg-card[data-ape-dub='full'] .ape-dub-badge-home {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 2px 10px rgba(213, 1, 91, 0.45);
+}
+
+/* skeletons (initial load, and shows still being checked) */
+
+.ape-pg-root .ape-pg-skel {
+  aspect-ratio: 2 / 3;
+  background: var(--pg-surface);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.ape-pg-root .ape-pg-skel::after {
+  animation: ape-pg-sweep 1.6s infinite;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.05) 50%, transparent 70%);
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+.ape-pg-root .is-paused .ape-pg-skel::after {
+  animation: none;
+  display: none;
+}
+
+.ape-pg-root .is-paused .ape-pg-skel .ape-dub-ring {
+  animation: none;
+  border-top-color: rgba(255, 255, 255, 0.28);
+}
+
+@keyframes ape-pg-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* pager: Browse's letter-strip look */
+
+.ape-pg-root .ape-pg-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-content: center;
+  margin: 36px 0 0;
+}
+
+.ape-pg-root .ape-pg-pager button {
+  border-radius: 3px;
+  color: var(--pg-pink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  height: 36px;
+  min-width: 34px;
+  padding: 0 6px;
+  text-align: center;
+}
+
+.ape-pg-root .ape-pg-pager button:hover:not(:disabled) {
+  background: var(--pg-chip);
+  color: #fff;
+}
+
+.ape-pg-root .ape-pg-pager button:disabled {
+  color: #5c5c68;
+  cursor: default;
+}
+
+.ape-pg-root .ape-pg-pager button.is-on {
+  background: var(--pg-brand);
+  color: #fff;
+  cursor: default;
+}
+
+/* Dubbed view: lead line, status footer, buttons, messages */
+
+.ape-pg-root .ape-pg-lead {
+  color: var(--pg-text-3);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: -6px 0 18px;
+}
+
+.ape-pg-root .ape-pg-foot {
+  align-items: center;
+  background: var(--pg-surface);
+  border: 1px solid var(--pg-line);
+  border-radius: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  justify-content: space-between;
+  margin: 32px 0 0;
+  padding: 14px 16px;
+}
+
+.ape-pg-root .ape-pg-foot-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 220px;
+}
+
+.ape-pg-root .ape-pg-foot-text {
+  color: var(--pg-text-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.ape-pg-root .ape-pg-track {
+  background: var(--pg-line);
+  border-radius: 2px;
+  display: block;
+  height: 3px;
+  opacity: 0;
+  overflow: hidden;
+  transition: opacity 0.2s;
+}
+
+.ape-pg-root .ape-pg-track.is-on {
+  opacity: 1;
+}
+
+.ape-pg-root .ape-pg-track i {
+  background: var(--pg-brand);
+  display: block;
+  height: 100%;
+  transition: width 0.4s;
+  width: 0;
+}
+
+.ape-pg-root .ape-pg-btn {
+  background: var(--pg-btn);
+  border-radius: 3px;
+  color: #e8e8e8;
+  flex: none;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 8px 16px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.ape-pg-root .ape-pg-btn:hover:not(:disabled) {
+  background: var(--pg-btn-hover);
+  color: #fff;
+}
+
+.ape-pg-root .ape-pg-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.ape-pg-root .ape-pg-msg {
+  color: var(--pg-muted);
+  font-size: 14px;
+  padding: 28px 0;
+}
+
+.ape-pg-root .ape-pg-msg .ape-pg-btn {
+  margin-left: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ape-pg-root .ape-pg-skel::after {
+    animation: none;
+  }
+
+  .ape-pg-root .ape-pg-card,
+  .ape-pg-root .ape-pg-play,
+  .ape-pg-root .ape-pg-ov,
+  .ape-pg-root .ape-pg-track i,
+  .ape-pg-root .ape-pg-card::after {
+    transition: none;
+  }
+
+  .ape-pg-root .ape-pg-card:hover,
+  .ape-pg-root .ape-pg-card:focus-visible {
+    transform: none;
+  }
+}

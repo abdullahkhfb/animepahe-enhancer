@@ -44,6 +44,7 @@
 │   │   └── 📁 css/
 │   │       ├── 🎨 continue-watching.css # Shelf styles; classic style scoped to .ape-cw-classic
 │   │       ├── 🎨 dub-detector.css
+│   │       ├── 🎨 poster-grid.css       # DUB Detector sub-feature; every rule scoped under .ape-pg-root
 │   │       ├── 🎨 intro-skip.css        # Also loaded inside the kwik iframe (see iframe-player.js)
 │   │       ├── 🎨 browse.css            # Browse page; every rule scoped under .ape-br-root
 │   │       ├── 🎨 schedule.css          # Schedule page; every rule scoped under .ape-sc-root
@@ -55,7 +56,7 @@
 │       ├── 📄 router.js           # Page-type and session ID detection from the current URL
 │       ├── 📄 challenge.js        # isChallengePage() + whenSiteReady() — stays idle on Cloudflare
 │       │                          #   interstitials and waits for page load before starting features
-│       ├── 📄 cache.js            # Shared TTL cache read/write/GC (d2_, h2_, ape_ss_, ape_isid_)
+│       ├── 📄 cache.js            # Shared TTL cache read/write/GC (d2_, h3_, p2_, ape_ss_, ape_isid_)
 │       ├── 📄 persist.js          # keepMounted() — re-adds injected menu items (tabs, bell) if the site rebuilds its DOM
 │       ├── 📄 throttler.js        # RequestThrottler — concurrency, interval+jitter, priority queue,
 │       │                          #   exponential backoff on 429/403, 60s pause on CF challenges
@@ -316,10 +317,23 @@ All settings and cache data are stored in `chrome.storage.local`. The large
     *   Description: DUB result cache for a single episode. Format:
         `"{timestamp}|v1|{JSON payload}"`
 
-*   **`h2_{animeSession}`**
+*   **`h3_{animeSession}`**
     *   Type: `string`
-    *   Description: DUB stats cache (`{ dubs, total }`) for a home card.
-        Format: `"{timestamp}|v1|{JSON payload}"`
+    *   Description: DUB stats cache (`{ dubs, total, ep }`, where `ep` is the
+        newest dubbed episode `{ session, episode }` or `null`) for a home card
+        and the poster grid's Dubbed view. Format:
+        `"{timestamp}|v1|{JSON payload}"`. The older `h2_` entries have no `ep`
+        and are deleted by `gcDubCache`.
+
+*   **`p2_{animeSession}`**
+    *   Type: `string`
+    *   Description: Poster URL for the poster grid. Format:
+        `"{timestamp}|v1|{url}"`. Kept for 30 days, independent of
+        `cacheTtlHours`.
+
+*   **`ape_pg_view`**
+    *   Type: `"releases" | "dubbed"`
+    *   Description: The poster grid's last selected view.
 
 *   **`ape_ss_{query}`**
     *   Type: `string`
@@ -341,8 +355,8 @@ All settings and cache data are stored in `chrome.storage.local`. The large
         between the content script and popup so the popup can display cache
         status and trigger invalidation across origins.
 
-Entries prefixed `d2_`, `h2_`, and `ape_ss_` use the same configurable 24-hour
-default TTL (`cacheTtlHours`). Expired DUB entries (`d2_` and `h2_`) are
+Entries prefixed `d2_`, `h3_`, and `ape_ss_` use the same configurable 24-hour
+default TTL (`cacheTtlHours`). Expired DUB entries (`d2_` and `h3_`) are
 garbage-collected 3 seconds after page startup (`gcDubCache`); expired Smart
 Search entries are ignored on lookup and removed when cleared from the popup.
 The Intro Skip ID cache (`ape_isid_`) has its own independent TTL (7 days by
@@ -557,12 +571,22 @@ export const FEATURE_SUBOPTIONS = {
       note: "Also checks homepage cards for dub status, not just episode lists. Off = fewer requests.",
       default: true,
     },
+    {
+      key: "dubDubbedViewEnabled",
+      label: "Dubbed view",
+      note: "Switch to the newest dub of each show.",
+      default: true,
+      child: true, // indented under the option above it
+      requires: ["dubHomeScanEnabled", "dubPosterGridEnabled"], // dimmed unless all are on
+    },
   ],
 };
 ```
 
 `popup/scripts/features.js` renders every row's list generically (through
-`FeatureRow`), so no popup markup or JS needs to change. Read the setting in the
+`FeatureRow`), so no popup markup or JS needs to change. Two optional fields
+shape the list: `child: true` indents an option under the one above it, and
+`requires: [keys]` dims and disables it while any of those settings is off. Read the setting in the
 feature module the same way as any other:
 `settings.dubHomeScanEnabled !== false`.
 

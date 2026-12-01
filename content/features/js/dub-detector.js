@@ -1,7 +1,8 @@
 import { PAGE, getPageSessions, getPageType } from "../../helpers/router.js";
 import {
-  readCache,
-  writeCache,
+  hydrateCache,
+  readCacheSync,
+  writeCacheSync,
   epCacheKey,
   homeCacheKey,
 } from "../../helpers/cache.js";
@@ -11,6 +12,10 @@ import { showStatus } from "../../helpers/pill.js";
 import { micIcon } from "../../helpers/icons.js";
 
 const AUDIO_DUB_VALUES = new Set(["eng", "english", "dub", "dubbed"]);
+
+// How long to wait after page load before the home scan makes its first
+// request, so the site's own scripts get a head start on Cloudflare's budget.
+const SCAN_STARTUP_DELAY_MS = 1500;
 
 function _jsonSignalsDub(node) {
   if (node === null || node === undefined) return false;
@@ -127,6 +132,11 @@ export class DubDetector {
     this._totalItems = 0;
 
     this._inFlight = new Map();
+    this._statsInFlight = new Map();
+
+    this._settings = settings;
+    this._posterGrid = null;
+    this._startupDelayDone = false;
   }
 
   _delay(ms) {
@@ -159,6 +169,9 @@ export class DubDetector {
 
   async init(_initialPageType) {
     injectStylesheet("ape-dub-styles", "content/features/css/dub-detector.css");
+    // Cache lookups are synchronous once this has resolved.
+    await hydrateCache();
+    await this._initPosterGrid();
     this._handleRoute();
     let currentUrl = location.href;
     new MutationObserver(() => {
@@ -169,8 +182,29 @@ export class DubDetector {
     }).observe(document.body, { childList: true, subtree: true });
   }
 
+  /** Sub-feature: the poster-card "Latest Releases" grid with a Dubbed view. */
+  async _initPosterGrid() {
+    if (this._settings.dubPosterGridEnabled === false) return;
+    try {
+      const { PosterGrid } = await import("./poster-grid.js");
+      this._posterGrid = new PosterGrid(this, this._storage, this._settings);
+      this._posterGrid.start();
+    } catch (err) {
+      // The site's own grid stays untouched if the sub-feature can't start.
+      console.error("[animepahe-enhancer] Poster grid failed to start:", err);
+    }
+  }
+
   async _handleRoute() {
     const pageType = getPageType();
+    if (
+      pageType === PAGE.HOME &&
+      this._homeScanEnabled &&
+      !this._startupDelayDone
+    ) {
+      this._startupDelayDone = true;
+      await this._delay(SCAN_STARTUP_DELAY_MS);
+    }
     switch (pageType) {
       case PAGE.EPISODE_LIST:
         await this._initEpisodeList();
@@ -195,7 +229,7 @@ export class DubDetector {
       if (img) break;
       p = p.parentElement;
     }
-    if (img) return img.closest("a") || img.parentElement;
+    if (img) return img.closest("a") || img.parentElement || anchor;
     return anchor;
   }
 
@@ -435,12 +469,6 @@ export class DubDetector {
   async _initHome() {
     const scanHomeCards = async () => {
       if (this._homeBusy) return;
-      const wait = (this._homeCooldownUntil ?? 0) - Date.now();
-      if (wait > 0) {
-        clearTimeout(this._homeRetryTimer);
-        this._homeRetryTimer = setTimeout(scanHomeCards, wait + 500);
-        return;
-      }
       this._homeBusy = true;
 
       const cards = [
@@ -448,6 +476,7 @@ export class DubDetector {
       ].filter(
         (a) =>
           !a.closest("#ape-cw-section") &&
+          !a.closest("[data-ape-pg-hide], [data-ape-pg-dubbed]") &&
           !a.closest(
             ".ui-autocomplete, .search-results, header, .top-header, form",
           ),
@@ -487,13 +516,22 @@ export class DubDetector {
         showStatus({ state: "success", text: "Home scan complete", autohideMs: 4000 });
       }
       this._homeBusy = false;
+
+      // Poster-grid cards that arrived while a scan was running (a page change
+      // in the grid) would otherwise wait for the next unrelated DOM change.
+      if (document.querySelector("#ape-pg-root .ape-pg-card:not([data-ape-dub-done])")) {
+        setTimeout(scanHomeCards, 150);
+      }
     };
 
     await scanHomeCards();
 
     if (!this._homeObserver) {
       let debounce = null;
-      this._homeObserver = new MutationObserver(() => {
+      this._homeObserver = new MutationObserver((records) => {
+        // The Dubbed view and the status pill redraw constantly while
+        // scanning; none of that can add a card that needs scanning.
+        if (records.every((r) => this._isOwnMutation(r))) return;
         if (!this._homeBusy) {
           clearTimeout(debounce);
           debounce = setTimeout(scanHomeCards, 100);
@@ -506,59 +544,157 @@ export class DubDetector {
     }
   }
 
-  async _scanHomeCard({ anchor, animeSession }) {
-    const cached = await readCache(homeCacheKey(animeSession), this._cacheTtlMs);
+  /** True for DOM changes the detector or poster grid made themselves. */
+  _isOwnMutation(record) {
+    const t =
+      record.target.nodeType === 1 ? record.target : record.target.parentElement;
+    if (t?.closest("[data-ape-pg-dubbed], #ape-pill")) return true;
+    const nodes = [...record.addedNodes, ...record.removedNodes];
+    return (
+      nodes.length > 0 &&
+      nodes.every(
+        (n) =>
+          n.nodeType === 1 &&
+          (n.classList.contains("ape-dub-badge") ||
+            n.classList.contains("ape-dub-spin")),
+      )
+    );
+  }
+
+  async _scanHomeCard(ref) {
+    const cached = readCacheSync(homeCacheKey(ref.animeSession), this._cacheTtlMs);
     if (cached) {
-      this._addHomeBadge(anchor, cached.dubs, cached.total);
+      this._applyHomeStats(ref, cached);
       this._itemCompleted();
       return { cached: true, hasDub: cached.dubs > 0 };
     }
 
-    this._setSpinner(anchor, true);
+    this._setSpinner(ref.anchor, true);
     let hasDub = false;
     try {
-      const stats = await this._fetchAnimeStats(animeSession);
+      const stats = await this.getStats(ref.animeSession);
       if (stats) {
-        await writeCache(homeCacheKey(animeSession), stats);
-        this._addHomeBadge(anchor, stats.dubs, stats.total);
+        this._applyHomeStats(ref, stats);
         hasDub = stats.dubs > 0;
       }
-    } catch (err) {
-      if (err?.rateLimited) {
-        delete anchor.dataset.apeDubDone;
-        // Back off instead of rescanning on every DOM change.
-        this._homeCooldownUntil = Date.now() + 90_000;
-      }
+    } catch {
+      // Cache miss + error: no badge.
     } finally {
-      this._setSpinner(anchor, false);
+      this._setSpinner(ref.anchor, false);
     }
 
     this._itemCompleted();
     return { cached: false, hasDub };
   }
 
+  /** Badges a card and every other poster card of the same anime. */
+  _applyHomeStats(ref, stats) {
+    const targets = new Set([ref.anchor]);
+    for (const c of document.querySelectorAll("#ape-pg-root .ape-pg-rel .ape-pg-card")) {
+      if (c.dataset.anime === ref.animeSession) targets.add(c);
+    }
+    for (const t of targets) this._addHomeBadge(t, stats.dubs, stats.total);
+  }
+
+  /**
+   * Cached or fresh dub stats for one anime, de-duplicated across callers
+   * (the home scan and the poster grid's Dubbed view share this).
+   * Resolves `{dubs, total, ep}`, where `ep` is the newest dubbed episode
+   * (`{session, episode}`) or null; resolves null when unknown (a failed
+   * lookup is never cached, so the next visit simply tries again).
+   */
+  async getStats(animeSession) {
+    const cached = readCacheSync(homeCacheKey(animeSession), this._cacheTtlMs);
+    if (cached) return cached;
+    if (this._statsInFlight.has(animeSession)) {
+      return this._statsInFlight.get(animeSession);
+    }
+    const promise = (async () => {
+      try {
+        const stats = await this._fetchAnimeStats(animeSession);
+        if (stats) writeCacheSync(homeCacheKey(animeSession), stats);
+        return stats;
+      } catch {
+        return null;
+      } finally {
+        this._statsInFlight.delete(animeSession);
+      }
+    })();
+    this._statsInFlight.set(animeSession, promise);
+    return promise;
+  }
+
   async _fetchAnimeStats(animeSession) {
+    const listUrl = (page) =>
+      `/api?m=release&id=${animeSession}&sort=episode_asc&page=${page}`;
+    const toEps = (d) =>
+      Array.isArray(d?.data) ? d.data : Object.values(d?.data || {});
+    const sess = (e) => e?.session || e?.anime_session || "";
+
     let data;
     try {
-      data = await this._apiFetch(
-        `/api?m=release&id=${animeSession}&sort=episode_asc&page=1`,
-        true,
-      );
-    } catch (err) {
-      if (err?.rateLimited) throw err;
+      data = await this._apiFetch(listUrl(1), true);
+    } catch {
       return null;
     }
 
-    const total = data.total ?? data.data?.length ?? 0;
+    const total =
+      (typeof data.total === "number" ? data.total : 0) ||
+      (Array.isArray(data.data) ? data.data.length : 0);
     if (!total) return null;
 
-    const eps = Array.isArray(data.data)
-      ? data.data
-      : Object.values(data.data || {});
+    const eps = toEps(data);
     if (!eps.length) return { dubs: 0, total };
 
-    const dubs = await this._findDubCountBinary(animeSession, eps);
-    return { dubs, total };
+    const mk = (dubs, ep) => ({
+      dubs,
+      total,
+      ep: ep ? { session: sess(ep), episode: ep.episode } : null,
+    });
+
+    const first = await this._findDubCountBinary(animeSession, eps);
+    if (first === 0) return { dubs: 0, total };
+
+    const lastPage = Number(data.last_page) || Math.ceil(total / eps.length);
+    if (first < eps.length || lastPage <= 1 || total <= eps.length) {
+      return mk(first, eps[first - 1]);
+    }
+
+    // Every episode on page 1 is dubbed and the show has more pages
+    // (long-running series): find the dub boundary across pages.
+    const pages = new Map([[1, eps]]);
+    const getPage = async (n) => {
+      if (!pages.has(n)) {
+        try {
+          pages.set(n, toEps(await this._apiFetch(listUrl(n), true)));
+        } catch {
+          pages.set(n, []);
+        }
+      }
+      return pages.get(n);
+    };
+
+    const perPage = eps.length;
+    const lastEps = await getPage(lastPage);
+    const newest = lastEps[lastEps.length - 1];
+    if (newest && (await this._isEpisodeDubbed(animeSession, sess(newest)))) {
+      return mk(total, newest);
+    }
+
+    let lo = 1;
+    let hi = lastPage + 1;
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      const pe = await getPage(mid);
+      if (pe.length && (await this._isEpisodeDubbed(animeSession, sess(pe[0])))) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    const pageEps = await getPage(lo);
+    const c = Math.max(1, await this._findDubCountBinary(animeSession, pageEps));
+    return mk((lo - 1) * perPage + c, pageEps[c - 1]);
   }
 
   async _findBoundaryConcurrent(animeSession, eps, sessionExtractor) {
@@ -651,8 +787,8 @@ export class DubDetector {
     el.appendChild(badge);
   }
 
-  _addHomeBadge(el, dubs, total) {
-    if (el.querySelector(".ape-dub-badge-home")) return;
+  /** Builds the home-card badge: DUB coverage with a meter, or SUB ONLY. */
+  buildHomeBadge(dubs, total) {
     const badge = document.createElement("span");
     badge.className = "ape-dub-badge ape-dub-badge-home";
 
@@ -672,9 +808,19 @@ export class DubDetector {
       badge.textContent = "SUB ONLY";
       badge.classList.add("ape-sub-badge-home");
     }
+    return badge;
+  }
+
+  _addHomeBadge(el, dubs, total) {
+    if (el.querySelector(".ape-dub-badge-home")) return;
+
+    // Poster-grid cards read these two to draw their coverage bar.
+    const pct = Math.min(100, Math.round((dubs / Math.max(1, total)) * 100));
+    el.style.setProperty("--ape-dub-pct", dubs > 0 ? `${pct}%` : "0%");
+    el.dataset.apeDub = dubs <= 0 ? "sub" : dubs >= total ? "full" : "dub";
 
     this._ensureRelative(el);
-    el.appendChild(badge);
+    el.appendChild(this.buildHomeBadge(dubs, total));
   }
 
   _setSpinner(el, on) {
@@ -737,7 +883,7 @@ export class DubDetector {
   }
 
   async _isEpisodeDubbed(animeSession, epSession) {
-    const cached = await readCache(epCacheKey(epSession), this._cacheTtlMs);
+    const cached = readCacheSync(epCacheKey(epSession), this._cacheTtlMs);
     if (cached !== null) return cached;
 
     if (this._inFlight.has(epSession)) {
@@ -762,20 +908,18 @@ export class DubDetector {
       dubbed = await this._checkDubViaApi(animeSession, epSession);
     } catch (err) {
       apiError = err;
-      // Rate limit or challenge: status unknown, so never report "not dubbed"; abort the scan.
-      if (err?.rateLimited) throw err;
+      if (err?.rateLimited) return false;
     }
 
     if (dubbed === null) {
       try {
         dubbed = await this._checkDubViaHtml(animeSession, epSession);
-      } catch (err) {
-        if (err?.rateLimited) throw err;
+      } catch {
         return false;
       }
     }
 
-    await writeCache(epCacheKey(epSession), dubbed);
+    writeCacheSync(epCacheKey(epSession), dubbed);
     return dubbed;
   }
 

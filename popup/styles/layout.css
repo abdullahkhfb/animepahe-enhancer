@@ -10,7 +10,7 @@
   align-items: center;
   display: flex;
   gap: 12px;
-  padding: 2px 20px 4px;
+  padding: 2px 20px 2px;
 }
 
 .header-mark {
@@ -63,7 +63,7 @@
 /* Timeline */
 
 .timeline {
-  padding: 4px 20px 8px;
+  padding: 2px 20px 6px;
   position: relative;
 }
 
@@ -88,7 +88,7 @@
   color: var(--muted);
   font: 10.5px var(--mono);
   letter-spacing: 0.08em;
-  margin-top: 7px;
+  margin-top: 5px;
   text-transform: uppercase;
 }
 
@@ -106,7 +106,7 @@
   border-radius: 12px;
   display: flex;
   gap: 2px;
-  margin: 0 20px 6px;
+  margin: 0 20px 4px;
   padding: 3px;
 }
 
@@ -116,7 +116,7 @@
   flex: 1;
   font-size: 13px;
   font-weight: 600;
-  height: 30px;
+  height: 28px;
   transition: background 0.15s,color 0.15s;
 }
 
@@ -136,4 +136,21 @@
   font-size: 12px;
   line-height: 1.5;
   margin: 2px 8px 12px;
+}
+
+/* Compact the Features tab so every expanded state fits the popup without scrolling */
+.feature-head .toggle {
+  height: 32px;
+}
+.feature-body .toggle {
+  height: 26px;
+}
+.feature-body .btn {
+  height: 26px;
+}
+.feature-body .stat-chip {
+  height: 22px;
+}
+.subopt-note {
+  line-height: 1.25;
 }

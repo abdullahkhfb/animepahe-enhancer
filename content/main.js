@@ -4,9 +4,9 @@
   }
 
   const [
-    { getPageType },
+    { PAGE, getPageType },
     { storage },
-    { gcDubCache },
+    { gcDubCache, hydrateCache },
     { throttler },
     { injectStylesheet },
   ] = await Promise.all([
@@ -17,12 +17,25 @@
     import(extUrl("content/helpers/styles.js")),
   ]);
 
+  // One storage read fills the dub / poster caches, in parallel with startup.
+  void hydrateCache();
+
   // Stay idle on Cloudflare challenge pages so we never compete with the site's own load.
   const { whenSiteReady } = await import(extUrl("content/helpers/challenge.js"));
-  const takeoverRoute = /^\/anime\/?$/i.test(location.pathname) && /^#(browse|schedule)/.test(location.hash);
-  if (!(await whenSiteReady({ settleMs: takeoverRoute ? 0 : 800 }))) return;
-
   const pageType = getPageType();
+  const takeoverRoute = /^\/anime\/?$/i.test(location.pathname) && /^#(browse|schedule)/.test(location.hash);
+  // The homepage starts at once (the poster grid only needs the DOM); the dub
+  // scan applies its own startup delay. Other pages still wait for the load event.
+  const isHome = pageType === PAGE.HOME;
+  if (
+    !(await whenSiteReady({
+      settleMs: takeoverRoute || isHome ? 0 : 800,
+      waitForLoad: !isHome,
+    }))
+  ) {
+    return;
+  }
+
   const settings = await storage.getSettings();
 
   throttler.updateOptions({

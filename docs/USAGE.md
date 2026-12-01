@@ -97,6 +97,13 @@ finish):
 
 **Home page (Latest Releases grid):**
 
+*   With the **Poster grid** sub-option on (the default), Latest Releases is
+    shown as poster cards, and a **Releases / Dubbed** switch appears next to
+    the heading. **Dubbed** lists the newest dubbed episode of each recent show
+    under the heading **Latest Dub Releases**; click a poster to start watching
+    it directly. It checks one page of releases when you open it, and **Check
+    more releases** at the bottom adds one more page at a time.
+
 *   Enabled by default and toggleable via the **Scan homepage cards** sub-option
     inside the DUB Detector row in the popup.
 *   While a card is being checked on a cache miss, it shows a temporary dark
@@ -306,7 +313,9 @@ lights one proportional segment per enabled feature (for example,
     *   **Continue Watching**: `Classic style` (default **Off**; turn it On for
         the old poster-card look — the shelf updates instantly, no reload
         needed)
-    *   **DUB Detector**: `Scan homepage cards` (default **On**)
+    *   **DUB Detector**: `Scan homepage cards` (default **On**), `Poster grid`
+        (default **On**) and, nested under it, `Dubbed view` (default **On**;
+        dimmed unless the two options above are on)
     *   **Intro / Outro Skip**: `Auto-skip automatically` (default **Off**) and
         `Highlight on progress bar` (default **On**)
 
