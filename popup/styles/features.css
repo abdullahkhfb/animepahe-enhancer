@@ -124,9 +124,42 @@
 /* A sub-option nested under another (e.g. Dubbed view under Poster grid) */
 
 .subopt.is-child {
-  border-left: 2px solid var(--line-2);
-  margin-left: 4px;
-  padding-left: 10px;
+  margin-left: 8px;
+  padding-left: 22px;
+  position: relative;
+}
+
+/* Tree connector: an elbow into each child, and a rail down to its next sibling */
+.subopt.is-child::before {
+  border-bottom: 2px solid var(--line-3);
+  border-bottom-left-radius: 7px;
+  border-left: 2px solid var(--line-3);
+  bottom: 50%;
+  content: '';
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 14px;
+}
+
+.subopt.is-child:has(+ .subopt.is-child)::after {
+  border-left: 2px solid var(--line-3);
+  bottom: 0;
+  content: '';
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+}
+
+.subopt.is-child .subopt-label {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+.subopt:not(.is-child) .subopt-label {
+  font-weight: 600;
 }
 
 .subopt.is-disabled .subopt-text {
@@ -139,4 +172,22 @@
 
 .subopt .toggle:disabled {
   cursor: default;
+}
+
+/* Single-line sub-option (its note is a tooltip), to keep the popup within 600px */
+
+.subopt-label {
+  line-height: 1.25;
+}
+
+.feature-body {
+  padding-bottom: 0;
+}
+
+.subopt.is-compact .toggle {
+  height: 24px;
+}
+
+.subopt.is-compact .subopt-label {
+  line-height: 24px;
 }

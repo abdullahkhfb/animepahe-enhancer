@@ -127,6 +127,15 @@ export class DubDetector {
     this._batchDelay = settings.dubBatchDelay ?? 2000;
     this._homeBatchSize = settings.dubHomeBatchSize ?? 2;
     this._homeScanEnabled = settings.dubHomeScanEnabled !== false;
+    // Both sub-options only apply while homepage scanning is on. Batch scan
+    // (every visible card, automatically) is opt-in; choosing cards by hand is
+    // on by default.
+    this._homePickerEnabled =
+      this._homeScanEnabled && settings.dubHomePickerEnabled !== false;
+    this._homeBatchEnabled =
+      this._homeScanEnabled && settings.dubHomeBatchEnabled === true;
+    this._picker = null;
+    this._pickerRunning = false;
     this._cacheTtlMs = (settings.cacheTtlHours ?? 24) * 60 * 60 * 1_000;
     this._itemsScanned = 0;
     this._totalItems = 0;
@@ -199,11 +208,15 @@ export class DubDetector {
     const pageType = getPageType();
     if (
       pageType === PAGE.HOME &&
-      this._homeScanEnabled &&
+      this._homeBatchEnabled &&
       !this._startupDelayDone
     ) {
       this._startupDelayDone = true;
       await this._delay(SCAN_STARTUP_DELAY_MS);
+    }
+    if (pageType !== PAGE.HOME && this._picker) {
+      this._picker.stop();
+      this._picker = null;
     }
     switch (pageType) {
       case PAGE.EPISODE_LIST:
@@ -262,6 +275,8 @@ export class DubDetector {
   }
 
   _tickEta() {
+    // A hand-picked queue reports through its own panel, not the status pill.
+    if (this._pickerRunning && !this._homeBusy) return;
     if (this._totalItems > 0) {
       let pct = Math.floor((this._itemsScanned / this._totalItems) * 100);
       pct = Math.max(
@@ -466,22 +481,115 @@ export class DubDetector {
     h1.appendChild(badge);
   }
 
+  /**
+   * Every anime card on the homepage, as `{ link, anchor, animeSession }`
+   * (`anchor` is the element that carries the badge). Cards of the site's own
+   * list, the poster grid's Releases view and Continue Watching are told apart
+   * here so none of them is scanned or picked by mistake.
+   */
+  collectHomeCards() {
+    const cards = [
+      ...document.querySelectorAll('a[href*="/anime/"], a[href*="/play/"]'),
+    ].filter(
+      (a) =>
+        !a.closest("#ape-cw-section") &&
+        !a.closest("[data-ape-pg-hide], [data-ape-pg-dubbed]") &&
+        !a.closest(
+          ".ui-autocomplete, .search-results, header, .top-header, form",
+        ),
+    );
+
+    const refs = [];
+    for (const a of cards) {
+      const href = a.getAttribute("href") || "";
+      const m = href.match(/(?:\/anime\/|\/play\/)([^/?#]+)/);
+      if (!m) continue;
+      refs.push({
+        link: a,
+        anchor: this._getThumbnailTarget(a),
+        animeSession: m[1],
+      });
+    }
+    return this._dedupeCardLinks(refs);
+  }
+
+  /**
+   * The site's own cards have two links to the same show (the thumbnail goes
+   * to the episode, the title to the anime page). Keep one ref per card,
+   * preferring the thumbnail link, so a card gets one badge and one checkbox.
+   *
+   * A card is the largest ancestor whose links all point at the same show, so
+   * two cards of the same show (different episodes) stay separate.
+   */
+  _dedupeCardLinks(refs) {
+    const linkSelector = 'a[href*="/anime/"], a[href*="/play/"]';
+    const sessionOf = (a) =>
+      (a.getAttribute("href") || "").match(/(?:\/anime\/|\/play\/)([^/?#]+)/)?.[1];
+
+    const cardRoot = (ref) => {
+      let root = ref.link;
+      for (let d = 0; d < 10 && root.parentElement; d++) {
+        const parent = root.parentElement;
+        const mixed = [...parent.querySelectorAll(linkSelector)].some(
+          (l) => sessionOf(l) && sessionOf(l) !== ref.animeSession,
+        );
+        if (mixed) break;
+        root = parent;
+      }
+      return root;
+    };
+
+    const byRoot = new Map();
+    for (const ref of refs) {
+      const root = cardRoot(ref);
+      const prev = byRoot.get(root);
+      if (!prev || (!prev.link.querySelector("img") && ref.link.querySelector("img"))) {
+        byRoot.set(root, ref);
+      }
+    }
+    // Keep document order.
+    return refs.filter((r) => [...byRoot.values()].includes(r));
+  }
+
+  /** The remembered dub stats for a show, or null. */
+  getCachedHomeStats(animeSession) {
+    return readCacheSync(homeCacheKey(animeSession), this._cacheTtlMs);
+  }
+
+  /** Badges every homepage card that already has a remembered result. */
+  _applyCachedHomeCards() {
+    for (const ref of this.collectHomeCards()) {
+      const cached = this.getCachedHomeStats(ref.animeSession);
+      if (cached) this._applyHomeStats(ref, cached);
+    }
+  }
+
+  async _startHomePicker() {
+    if (this._picker) return;
+    try {
+      const { HomeScanPicker } = await import("./home-scan-picker.js");
+      this._picker = new HomeScanPicker(this);
+      this._picker.start();
+    } catch (err) {
+      // Scanning still works without the picker.
+      console.error("[animepahe-enhancer] Home scan picker failed to start:", err);
+    }
+  }
+
   async _initHome() {
+    if (this._homePickerEnabled) await this._startHomePicker();
+
     const scanHomeCards = async () => {
+      // Without batch scan nothing is fetched on its own: cards that already
+      // have a remembered result get their badge, the rest wait to be picked.
+      if (!this._homeBatchEnabled) {
+        this._applyCachedHomeCards();
+        return;
+      }
       if (this._homeBusy) return;
       this._homeBusy = true;
 
-      const cards = [
-        ...document.querySelectorAll('a[href*="/anime/"], a[href*="/play/"]'),
-      ].filter(
-        (a) =>
-          !a.closest("#ape-cw-section") &&
-          !a.closest("[data-ape-pg-hide], [data-ape-pg-dubbed]") &&
-          !a.closest(
-            ".ui-autocomplete, .search-results, header, .top-header, form",
-          ),
-      );
-
+      const cards = this.collectHomeCards();
       if (!cards.length) {
         this._homeBusy = false;
         return;
@@ -490,12 +598,7 @@ export class DubDetector {
       const work = [];
       const seenSessions = new Set();
 
-      for (const a of cards) {
-        const href = a.getAttribute("href") || "";
-        const m = href.match(/(?:\/anime\/|\/play\/)([^/?#]+)/);
-        if (!m) continue;
-        const animeSession = m[1];
-        const target = this._getThumbnailTarget(a);
+      for (const { anchor: target, animeSession } of cards) {
         if (target.dataset.apeDubDone) continue;
         target.dataset.apeDubDone = "1";
         if (!seenSessions.has(animeSession)) {
@@ -544,11 +647,75 @@ export class DubDetector {
     }
   }
 
+  /**
+   * Scans one show for the hand-picked queue: remembered result first, then a
+   * paced lookup. Badges every card of that show currently on the page.
+   * Resolves `{ stats, cached }`; `stats` is null when the lookup failed.
+   */
+  async scanHomeSession(animeSession) {
+    const cardsOf = () =>
+      this.collectHomeCards().filter((r) => r.animeSession === animeSession);
+
+    const cached = this.getCachedHomeStats(animeSession);
+    if (cached) {
+      for (const ref of cardsOf()) this._applyHomeStats(ref, cached);
+      return { stats: cached, cached: true };
+    }
+
+    for (const ref of cardsOf()) this._setSpinner(ref.anchor, true);
+    let stats = null;
+    try {
+      stats = await this.getStats(animeSession);
+    } catch {
+      stats = null;
+    }
+    // The poster grid may have redrawn while this was running.
+    for (const ref of cardsOf()) {
+      this._setSpinner(ref.anchor, false);
+      if (stats) {
+        ref.anchor.querySelector(".ape-dub-badge-home")?.remove();
+        this._applyHomeStats(ref, stats);
+      }
+    }
+    return { stats, cached: false };
+  }
+
+  /**
+   * Runs a hand-picked queue with the same pacing as the batch scan (batch
+   * size, delay between rounds). `isCancelled` is checked between rounds, so
+   * a cancel lets the round in flight finish.
+   */
+  async runHomeQueue(sessions, { onStart, onResult, isCancelled = () => false } = {}) {
+    this._pickerRunning = true;
+    try {
+      const size = Math.max(1, this._homeBatchSize);
+      for (let i = 0; i < sessions.length; i += size) {
+        if (isCancelled()) break;
+        const round = sessions.slice(i, i + size);
+        for (const s of round) onStart?.(s);
+        const results = await Promise.all(
+          round.map(async (s) => {
+            const r = await this.scanHomeSession(s);
+            onResult?.(s, r);
+            return r;
+          }),
+        );
+        const skipDelay =
+          results.every((r) => r.cached) || results.some((r) => !(r.stats?.dubs > 0));
+        if (i + size < sessions.length && !skipDelay && !isCancelled()) {
+          await this._delay(this._batchDelay);
+        }
+      }
+    } finally {
+      this._pickerRunning = false;
+    }
+  }
+
   /** True for DOM changes the detector or poster grid made themselves. */
   _isOwnMutation(record) {
     const t =
       record.target.nodeType === 1 ? record.target : record.target.parentElement;
-    if (t?.closest("[data-ape-pg-dubbed], #ape-pill")) return true;
+    if (t?.closest("[data-ape-pg-dubbed], #ape-pill, .ape-pick-ui")) return true;
     const nodes = [...record.addedNodes, ...record.removedNodes];
     return (
       nodes.length > 0 &&
@@ -556,7 +723,8 @@ export class DubDetector {
         (n) =>
           n.nodeType === 1 &&
           (n.classList.contains("ape-dub-badge") ||
-            n.classList.contains("ape-dub-spin")),
+            n.classList.contains("ape-dub-spin") ||
+            n.classList.contains("ape-pick-ui")),
       )
     );
   }

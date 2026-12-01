@@ -39,7 +39,8 @@ timeline strip:
     *   Default: **On**
     *   Active pages: Episode list (`/anime/…`) · Home (`/`) · Player
         (`/play/…`)
-    *   Popup sub-options: `Scan homepage cards` (**On**) · `Poster grid`
+    *   Popup sub-options: `Scan homepage cards` (**On**) · `Choose cards to
+        scan` (**On**) · `Batch scan all cards` (**Off**) · `Poster grid`
         (**On**) · `Dubbed view` (**On**)
     *   Storage / cache keys: `d2_{epSession}` · `h3_{animeSession}` ·
         `p2_{animeSession}` · `ape_pg_view`
@@ -105,7 +106,7 @@ available, switched by the **Classic style** sub-option in the popup
 heading typography is only copied from the site in the default style):
 
 *   **Default** — a single row of **6** small 16:9 episode thumbnails (**4** at
-    `≤ 1100px`, **3** at `≤ 780px`, **2** at `≤ 520px`), with the remove (✕)
+    `≤ 1100px`, **3** at `≤ 780px`, **2** at `≤ 520px`), with the remove (![Remove](assets/close.svg))
     button always visible. This is the layout shown in the README screenshot.
 *   **Classic style** — the older look, switched on with the **Classic style**
     option in the popup (off by default): small portrait poster cards in a row
@@ -143,11 +144,11 @@ heading typography is only copied from the site in the default style):
         hovering or keyboard-focusing a card.
 
 *   **Remove Entry Button** (`closeIcon` in `.ape-cw-remove-btn`)
-    *   Visual / badge: ![✕](assets/close.svg)
+    *   Visual / badge: ![Remove](assets/close.svg)
     *   Location: Top-right of card thumbnail (always visible; on hover / focus
         only in the classic style, and always on touch)
     *   Behaviour and details: A 26×26 px (24×24 px in the classic style)
-        circular button containing the inline SVG `closeIcon` (`✕`) from
+        circular button containing the inline SVG `closeIcon` (![Remove](assets/close.svg)) from
         `content/helpers/icons.js`. Clicking removes that anime from
         `ape_cw_v1`, animates the card out (`.ape-cw-pop-out`), and removes the
         entire shelf if no entries remain.
@@ -288,7 +289,7 @@ pink `#d5015b` with the `micIcon` SVG) while keeping **SUB ONLY** quiet
 clean.
 
 *   **Episode Card — Dubbed** (`/anime/{session}`)
-    *   Visual / icon: ![🎙 DUB](assets/badge-dub.svg)
+    *   Visual / icon: ![DUB](assets/badge-dub.svg)
     *   CSS class: `.ape-dub-badge-ep`
     *   Description: Solid brand-pink (`#d5015b`) chip in the top-right
         corner of the episode thumbnail, featuring the `micIcon` SVG and
@@ -302,7 +303,7 @@ clean.
         soft grey `SUB ONLY` label (`#b4b4bf`).
 
 *   **Episode List Heading Summary** (`/anime/{session}`)
-    *   Visual / icon: ![🎙 6 of 9 dubbed](assets/badge-dub-summary.svg)
+    *   Visual / icon: ![6 of 9 dubbed](assets/badge-dub-summary.svg)
     *   CSS class: `.ape-dub-summary`
     *   Description: Injected inline next to the `Episodes (N)` heading.
         Displays a pink `micIcon`, **`X of Y dubbed`** count, and a
@@ -312,7 +313,7 @@ clean.
         re-renders never miscount.
 
 *   **Home Card — Dub Coverage** (`/`)
-    *   Visual / icon: ![🎙 6/10](assets/badge-dub-home.svg)
+    *   Visual / icon: ![6/10](assets/badge-dub-home.svg)
     *   CSS class: `.ape-dub-badge-home`
     *   Description: Solid brand-pink (`#d5015b`) chip on Latest Releases
         cards showing `micIcon`, **`dubs/total`** count (e.g., `6/10`), and
@@ -333,7 +334,7 @@ clean.
         card while an uncached network check is in flight.
 
 *   **Player Page Inline Badge** (`/play/{anime}/{ep}`)
-    *   Visual / icon: ![🎙 DUB](assets/badge-dub.svg) /
+    *   Visual / icon: ![DUB](assets/badge-dub.svg) /
         ![• SUB ONLY](assets/badge-sub-only.svg)
     *   CSS class: `.ape-dub-inline` / `.ape-sub-inline`
     *   Description: Appended inline next to the episode's `<h1>` title to
@@ -428,9 +429,61 @@ and render 'X of Y dubbed' header summary"]
 *   **Popup Sub-Feature Toggle**: Scanning homepage cards can be toggled
     independently via **Scan homepage cards** (`dubHomeScanEnabled`, default
     **On**) directly inside the DUB Detector row in the popup's Features tab.
-    The homepage **Poster grid** (`dubPosterGridEnabled`, default **On**) and
-    its nested **Dubbed view** (`dubDubbedViewEnabled`, default **On**) live
-    there too. See [Poster grid and Dubbed view](#poster-grid-and-dubbed-view).
+    Nested under it are **Choose cards to scan** (`dubHomePickerEnabled`,
+    default **On**) and **Batch scan all cards** (`dubHomeBatchEnabled`,
+    default **Off**); see [Choosing which homepage cards to
+    scan](#choosing-which-homepage-cards-to-scan). The homepage **Poster
+    grid** (`dubPosterGridEnabled`, default **On**) and its nested **Dubbed
+    view** (`dubDubbedViewEnabled`, default **On**) live there too. See
+    [Poster grid and Dubbed view](#poster-grid-and-dubbed-view).
+
+    In the popup the nested options are drawn as a tree: **Choose cards to
+    scan** and **Batch scan all cards** hang off **Scan homepage cards**, and
+    **Dubbed view** hangs off **Poster grid**.
+
+    ![The popup with the DUB Detector row expanded, showing Scan homepage cards, Choose cards to scan, Batch scan all cards, Poster grid and Dubbed view](../screenshots/sc12.png)
+
+### Choosing which homepage cards to scan
+
+A sub-feature of the DUB Detector (`content/features/js/home-scan-picker.js`,
+`content/features/css/home-scan-picker.css`). Homepage cards are no longer
+scanned automatically unless **Batch scan all cards** is on, so this is how
+you pick the shows worth a lookup. It adds no detection of its own: finding
+cards, badging, caching and pacing all come from the detector
+(`collectHomeCards`, `scanHomeSession`, `runHomeQueue`).
+
+*   **Choose cards to scan**: a button at the right edge of the **Latest
+    Releases** heading (![Choose cards to scan](assets/pick-toggle.svg), and
+    ![Choosing cards](assets/pick-toggle-on.svg) while it is on) puts a checkbox
+    (![Not picked](assets/pick-box.svg) / ![Picked](assets/pick-box-on.svg)) on
+    every card. Click cards (or press Space / Enter on a checkbox) to pick them;
+    clicking a card while choosing ticks it instead of opening it, and a picked
+    card gets a pink outline. The site's own list has two links per card (the
+    thumbnail and the title), but a card still gets exactly one checkbox and
+    one badge. A bar at the bottom
+    (![Selection bar](assets/pick-bar.svg)) shows how many are picked, with
+    **Select all new** (every card without a remembered result), **Clear** and
+    **Scan N in queue**.
+*   **Dubbed view is switched off while choosing**: with **Choose cards to
+    scan** on, the **Dubbed** button is disabled
+    (![Dubbed button disabled](assets/seg-dubbed-locked.svg)) and a saved
+    Dubbed view falls back to Releases; the picker itself is hidden in the
+    Dubbed view. With only **Batch scan all cards** on, the Dubbed view stays
+    available.
+*   **Queue**: picked shows are scanned in the order they were picked, using
+    the same batch size (`dubHomeBatchSize`) and delay (`dubBatchDelay`) as the
+    batch scan. A panel lists every show as *Queued*, *Checking episodes* or
+    its result (`4 of 6 dubbed` / `Sub only`); waiting cards show `QUEUED #n`
+    and the usual `SCANNING` chip while checked (![Queued marker](assets/pick-queued.svg)). **Cancel** stops after the
+    round in flight, keeps the finished badges and leaves the rest picked.
+    Shows with a remembered result resolve instantly.
+*   **Defaults and dependencies**: both options need **Scan homepage cards**.
+    While it is off they show as off and are locked; their saved values come
+    back when it is turned on again. With batch scan off (the default) nothing
+    is requested on page load; cards that already have a remembered result
+    still get their badge. With batch scan on, every visible card is scanned
+    automatically as before (and the choose button still lets you queue
+    extras).
 
 ### Poster grid and Dubbed view
 
@@ -443,7 +496,7 @@ list is restored untouched.
 
 *   **Releases view**: one 2:3 poster card per release with the title and
     episode number over the art. The detector's usual badges sit on top
-    (`🎙 6/10` with the coverage meter, or `SUB ONLY`, plus the `SCANNING`
+    (![6/10](assets/badge-dub-home.svg) with the coverage meter, or `SUB ONLY`, plus the `SCANNING`
     chip on a cache miss), and a thin brand-pink bar along the bottom edge
     shows dub coverage. Shows that are fully dubbed get a light ring on the
     badge. The grid uses Continue Watching's 6 / 4 / 3 / 2 column rhythm and the
@@ -1023,8 +1076,9 @@ browser.
         `!isChallengePage()` one more time before starting features.
     4.  **Homepage exception:** steps 2 and 3 are skipped (`waitForLoad: false`,
         no settle) so the poster grid appears as soon as the DOM is ready. The
-        DUB Detector's first home scan instead waits **1,500 ms**
-        (`SCAN_STARTUP_DELAY_MS`) to give the site's own requests a head start.
+        DUB Detector's first automatic home scan (batch scan, when enabled)
+        instead waits **1,500 ms** (`SCAN_STARTUP_DELAY_MS`) to give the site's
+        own requests a head start.
 
 ### 2. shared request throttler (`RequestThrottler` in `throttler.js`)
 

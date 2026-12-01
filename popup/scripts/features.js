@@ -95,14 +95,17 @@ export async function initFeaturesTab({ panel, timeline, notifyReload }) {
     notifyReload();
   }
 
-  // A sub-option that needs other options (e.g. the Dubbed view needs the
-  // poster grid and homepage scanning) is dimmed and inert while they are off.
+  // A sub-option that needs other options (e.g. choosing homepage cards needs
+  // homepage scanning) is dimmed, inert and shown as off while they are off.
+  // Its stored value is kept, so it comes back as it was.
   function syncSubDependencies() {
     for (const feature of FEATURES) {
       for (const item of FEATURE_SUBOPTIONS[feature.id] ?? []) {
         if (!item.requires) continue;
         const met = item.requires.every((key) => settings[key] ?? true);
-        rows.get(feature.id)?.setSubDisabled(item.key, !met);
+        const row = rows.get(feature.id);
+        row?.setSubDisabled(item.key, !met);
+        row?.setSubChecked(item.key, met && (settings[item.key] ?? item.default));
       }
     }
   }
@@ -117,6 +120,7 @@ export async function initFeaturesTab({ panel, timeline, notifyReload }) {
       label: item.label,
       note: item.note,
       child: item.child,
+      compact: item.compact,
       checked: settings[item.key] ?? item.default,
       onChange: (checked) => save({ [item.key]: checked }),
     }));

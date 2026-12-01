@@ -47,14 +47,19 @@ export function FeatureRow({ feature, enabled, subopts = [], onToggle, onClear, 
       small: true,
       onChange: opt.onChange,
     });
+    // A compact row is a single line (the popup has no room to scroll); its
+    // note moves into a tooltip.
     const row = h(
       "div",
-      { class: `subopt${opt.child ? " is-child" : ""}` },
+      {
+        class: `subopt${opt.child ? " is-child" : ""}${opt.compact ? " is-compact" : ""}`,
+        title: opt.compact ? opt.note : undefined,
+      },
       h(
         "div",
         { class: "subopt-text" },
         h("span", { class: "subopt-label" }, opt.label),
-        h("span", { class: "subopt-note" }, opt.note),
+        opt.compact ? null : h("span", { class: "subopt-note" }, opt.note),
       ),
       subToggle,
     );
@@ -95,6 +100,10 @@ export function FeatureRow({ feature, enabled, subopts = [], onToggle, onClear, 
     setSubDisabled(key, disabled) {
       subToggles.get(key)?.setDisabled(disabled);
       subRowEls.get(key)?.classList.toggle("is-disabled", disabled);
+    },
+    /** Shows a sub-option as on or off without touching its stored value. */
+    setSubChecked(key, checked) {
+      subToggles.get(key)?.setChecked(checked);
     },
     setStat(text, canClear) {
       chip.textContent = text;

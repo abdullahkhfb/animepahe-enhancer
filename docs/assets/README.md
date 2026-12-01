@@ -64,6 +64,13 @@ Derived from [`content/helpers/icons.js`](/content/helpers/icons.js),
 | `badge-dub-home.svg`    | ![6/10](badge-dub-home.svg)                     | DUB Detector — `.ape-dub-badge-home` with `.ape-dub-meter`                     |
 | `badge-scanning.svg`    | ![SCANNING](badge-scanning.svg)                 | DUB Detector — `.ape-dub-spin` home card spinner                               |
 | `badge-dub-summary.svg` | ![6 of 9 dubbed](badge-dub-summary.svg)         | DUB Detector — `.ape-dub-summary` with `.ape-dub-seg`                          |
+| `pick-toggle.svg`       | ![Choose cards to scan](pick-toggle.svg)        | DUB Detector — `.ape-pick-toggle` (idle)                                       |
+| `pick-toggle-on.svg`    | ![Choosing cards](pick-toggle-on.svg)           | DUB Detector — `.ape-pick-toggle[aria-pressed="true"]`                         |
+| `pick-box.svg`          | ![Unticked card](pick-box.svg)                  | DUB Detector — `.ape-pick-box` (card not picked)                               |
+| `pick-box-on.svg`       | ![Ticked card](pick-box-on.svg)                 | DUB Detector — `.ape-pick-box` on a `[data-ape-pick="on"]` card               |
+| `pick-bar.svg`          | ![Selection bar](pick-bar.svg)                  | DUB Detector — `.ape-pick-bar` selection bar                                   |
+| `pick-queued.svg`       | ![Queued marker](pick-queued.svg)               | DUB Detector — `[data-ape-pick-state="queued"]` marker                         |
+| `seg-dubbed-locked.svg` | ![Dubbed button disabled](seg-dubbed-locked.svg) | Poster grid — **Dubbed** button while Choose cards to scan is on              |
 | `progress-ring.svg`     | ![Progress ring](progress-ring.svg)             | Status Toast — `.ape-pill-ring` (`showStatus` progress state)                  |
 | `check.svg`             | ![Check](check.svg)                             | Status Toast — `.ape-pill-ok` (`checkIcon` in `showStatus` success state)      |
 | `neutral-dot.svg`       | ![Neutral dot](neutral-dot.svg)                 | Status Toast — `.ape-pill-dot` (`showStatus` empty/paused state)               |

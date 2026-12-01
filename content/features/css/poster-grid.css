@@ -122,6 +122,16 @@
   color: #fff;
 }
 
+.ape-pg-root .ape-pg-seg-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.ape-pg-root .ape-pg-seg-btn:disabled:hover {
+  background: transparent;
+  color: var(--pg-text-3);
+}
+
 .ape-pg-root .ape-pg-seg-btn.is-on {
   background: var(--pg-brand);
   color: #fff;

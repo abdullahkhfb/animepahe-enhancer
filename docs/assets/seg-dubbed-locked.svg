@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 36" width="196" height="36">
+  <rect width="196" height="36" rx="4" fill="#151518"/>
+  <rect x="3" y="3" width="94" height="30" rx="3" fill="#d5015b"/>
+  <text x="50" y="23" text-anchor="middle" fill="#fff" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="500">Releases</text>
+  <text x="147" y="23" text-anchor="middle" fill="#b4b4bf" fill-opacity="0.4" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="500">Dubbed</text>
+</svg>

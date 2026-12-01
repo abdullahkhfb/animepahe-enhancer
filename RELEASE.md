@@ -16,6 +16,7 @@ just the human-readable "what changed and why."
 *   [How to write a release entry](#how-to-write-a-release-entry)
 *   [Keeping this file manageable](#keeping-this-file-manageable)
 *   [Unreleased](#unreleased)
+*   [v0.3.1.24 — 2026-12-02](#v03124--2026-12-02)
 *   [v0.3.1.23 — 2026-12-01](#v03123--2026-12-01)
 *   [v0.3.1.22 — 2026-11-23](#v03122--2026-11-23)
 *   [v0.3.1.21 — 2026-11-18](#v03121--2026-11-18)
@@ -79,6 +80,38 @@ the template above, that's a lot of releases — but if it ever gets close:
     history regardless of what's mirrored here.
 
 ## Unreleased
+
+## v0.3.1.24 — 2026-12-02
+
+Adds Choose cards to scan, a way to pick which homepage cards get scanned, and
+keeps the Dubbed view out of its way.
+
+### Added in v0.3.1.24
+
+- **Choose cards to scan**: a button at the right edge of the **Latest
+  Releases** heading puts a checkbox on every homepage card. Pick the shows you
+  care about, then press **Scan N in queue** to scan them in order; each card
+  gets its badge as it finishes. **Select all new** and **Clear** are in the
+  bar. Picked cards get a pink outline, and every card has exactly one checkbox
+  and one badge. It works with the poster grid on or off, and is a sub-option
+  of **Scan homepage cards** (**Choose cards to scan**, on by default).
+- **Dubbed button lock**: while **Choose cards to scan** is on, the **Dubbed**
+  button is disabled and a saved Dubbed view falls back to Releases. With only
+  **Batch scan all cards** on, the Dubbed view stays available.
+- **Popup sub-options**: the DUB Detector sub-options are drawn as a tree, with
+  connector lines tying **Choose cards to scan** and **Batch scan all cards** to
+  **Scan homepage cards**, and **Dubbed view** to **Poster grid**. Parent options
+  are bolder and nested ones slightly smaller. Every sub-option is now a single
+  line (the notes moved into tooltips), so the DUB Detector row is 564px tall
+  when expanded, well inside the 600px the browser allows, and the popup never
+  needs scrolling.
+- **Screenshots**: a Choose cards to scan screenshot (`sc11`) and a popup
+  screenshot with the DUB Detector sub-options expanded (`sc12`), each with a
+  1280 × 800 store copy.
+
+[Full changelog][full-changelog-v24]
+
+[full-changelog-v24]: https://github.com/abdullahkhfb/animepahe-enhancer/compare/v0.3.1.23...v0.3.1.24
 
 ## v0.3.1.23 — 2026-12-01
 

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 36" width="150" height="36">
+  <rect x="0.5" y="0.5" width="149" height="35" rx="4" fill="#d5015b" fill-opacity="0.2" stroke="#d5015b" stroke-opacity="0.5"/>
+  <g transform="translate(9, 11)" fill="none" stroke="#ff4d94" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7l3.5 3.5 6-6.5"/></g>
+  <text x="32" y="23" fill="#ff4d94" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="500">Choosing cards</text>
+</svg>

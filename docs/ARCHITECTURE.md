@@ -572,6 +572,15 @@ export const FEATURE_SUBOPTIONS = {
       default: true,
     },
     {
+      key: "dubHomeBatchEnabled",
+      label: "Batch scan all cards",
+      note: "Scan every visible card automatically.",
+      default: false,
+      child: true,
+      compact: true, // single line (the note becomes a tooltip) so the popup never scrolls
+      requires: ["dubHomeScanEnabled"],
+    },
+    {
       key: "dubDubbedViewEnabled",
       label: "Dubbed view",
       note: "Switch to the newest dub of each show.",
@@ -586,7 +595,11 @@ export const FEATURE_SUBOPTIONS = {
 `popup/scripts/features.js` renders every row's list generically (through
 `FeatureRow`), so no popup markup or JS needs to change. Two optional fields
 shape the list: `child: true` indents an option under the one above it, and
-`requires: [keys]` dims and disables it while any of those settings is off. Read the setting in the
+`requires: [keys]` dims, disables and shows it as off while any of those
+settings is off (its saved value is kept). A third, `compact: true`, renders
+the row on one line with its note as a tooltip; the popup is capped at 600px
+and cannot scroll, so keep every expanded row set within that (the DUB Detector
+row, the tallest, is 564px with all five sub-options on one line each). Read the setting in the
 feature module the same way as any other:
 `settings.dubHomeScanEnabled !== false`.
 

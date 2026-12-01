@@ -8,12 +8,12 @@ principles of this project.
 
 ## Contents
 
-- [1. information collection and use](#1-information-collection-and-use)
-- [2. permissions justification](#2-permissions-justification)
-- [3. third-party services](#3-third-party-services)
-- [4. data retention](#4-data-retention)
-- [5. changes to this privacy policy](#5-changes-to-this-privacy-policy)
-- [6. contact information](#6-contact-information)
+*   [1. information collection and use](#1-information-collection-and-use)
+*   [2. permissions justification](#2-permissions-justification)
+*   [3. third-party services](#3-third-party-services)
+*   [4. data retention](#4-data-retention)
+*   [5. changes to this privacy policy](#5-changes-to-this-privacy-policy)
+*   [6. contact information](#6-contact-information)
 
 ## 1. information collection and use
 

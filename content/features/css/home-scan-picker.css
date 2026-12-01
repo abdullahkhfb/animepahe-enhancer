@@ -1,0 +1,343 @@
+/* home-scan-picker.css: the DUB Detector's "Choose cards to scan" interface.
+ *
+ * Reuses the extension's palette (black base, one brand-pink accent) and the
+ * detector's badge look. Every rule is prefixed with :root so the site's own
+ * button, link and heading styles can't win. */
+
+@keyframes ape-pick-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* toggle button next to the "Latest Releases" heading */
+
+:root .ape-pick-toggle {
+  align-items: center;
+  background: #151518;
+  border: 1px solid #202024;
+  border-radius: 4px;
+  box-shadow: none;
+  box-sizing: border-box;
+  color: #f1f1f1;
+  cursor: pointer;
+  display: inline-flex;
+  font: 500 14px/1 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  gap: 8px;
+  height: 36px;
+  margin: 0 0 0 auto;
+  padding: 0 14px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+:root .ape-pick-toggle[hidden] {
+  display: none;
+}
+
+:root .ape-pick-toggle-inline {
+  float: right;
+  margin: 2px 0 0 16px;
+}
+
+:root .ape-pick-toggle:hover:not(:disabled) {
+  background: #202024;
+}
+
+:root .ape-pick-toggle[aria-pressed='true'] {
+  background: rgba(213, 1, 91, 0.2);
+  border-color: rgba(213, 1, 91, 0.5);
+  color: #ff4d94;
+}
+
+:root .ape-pick-toggle:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+:root .ape-pick-toggle:focus-visible,
+:root .ape-pick-box:focus-visible,
+:root .ape-pick-link:focus-visible,
+:root .ape-pick-go:focus-visible,
+:root .ape-pick-action:focus-visible {
+  outline: 2px solid #ff4d94;
+  outline-offset: 2px;
+}
+
+/* cards while choosing */
+
+/* The ring is an outline, not a pseudo-element: the site's cards use their
+ * own ::before / ::after, and replacing them can blank the card. */
+
+:root [data-ape-pick='on'] {
+  outline: 3px solid #d5015b;
+  outline-offset: -3px;
+}
+
+:root .ape-pick-box {
+  align-items: center;
+  background: rgba(0, 0, 0, 0.6);
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  height: 26px;
+  justify-content: center;
+  left: 8px;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  top: 8px;
+  width: 26px;
+  z-index: 9999;
+}
+
+:root .ape-pick-box svg {
+  opacity: 0;
+}
+
+:root [data-ape-pick='on'] .ape-pick-box {
+  background: #d5015b;
+  border-color: #fff;
+}
+
+:root [data-ape-pick='on'] .ape-pick-box svg {
+  opacity: 1;
+}
+
+/* cards waiting in the queue */
+
+:root [data-ape-pick-state='queued']::after {
+  align-items: center;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: #d9d9e0;
+  content: 'QUEUED #' attr(data-ape-pick-pos);
+  display: inline-flex;
+  font: 700 11px/1 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  height: 22px;
+  letter-spacing: 0.06em;
+  padding: 0 8px;
+  pointer-events: none;
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  white-space: nowrap;
+  z-index: 9999;
+}
+
+/* selection bar and queue panel */
+
+:root .ape-pick-bar,
+:root .ape-pick-panel {
+  background: #151518;
+  border: 1px solid #3b3f46;
+  border-radius: 16px;
+  bottom: 24px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+  box-sizing: border-box;
+  color: #f1f1f1;
+  font: 400 13px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  left: 50%;
+  margin: 0;
+  max-width: calc(100vw - 32px);
+  position: fixed;
+  transform: translateX(-50%);
+  width: 640px;
+  z-index: 2147483000;
+}
+
+:root .ape-pick-bar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 10px 10px 10px 18px;
+}
+
+:root .ape-pick-bar-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:root .ape-pick-bar-sub {
+  color: #9a9aa8;
+  font: 400 11.5px/1.4 'DM Mono', ui-monospace, Menlo, monospace;
+}
+
+:root .ape-pick-spacer {
+  flex: 1;
+}
+
+:root .ape-pick-link,
+:root .ape-pick-go,
+:root .ape-pick-action {
+  background: none;
+  border: 0;
+  border-radius: 9px;
+  box-shadow: none;
+  cursor: pointer;
+  font: 500 12.5px/1 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  margin: 0;
+}
+
+:root .ape-pick-link {
+  color: #d9d9e0;
+  height: 40px;
+  padding: 0 12px;
+}
+
+:root .ape-pick-link:hover:not(:disabled) {
+  background: #202024;
+}
+
+:root .ape-pick-go {
+  background: #d5015b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  height: 44px;
+  padding: 0 20px;
+}
+
+:root .ape-pick-go:hover:not(:disabled) {
+  background: #ee0a6f;
+}
+
+:root .ape-pick-link:disabled,
+:root .ape-pick-go:disabled {
+  background: #202024;
+  color: #9a9aa8;
+  cursor: default;
+}
+
+:root .ape-pick-link:disabled {
+  background: none;
+  opacity: 0.5;
+}
+
+:root .ape-pick-panel {
+  overflow: hidden;
+}
+
+:root .ape-pick-panel-head {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  padding: 14px 14px 12px 18px;
+}
+
+:root .ape-pick-action {
+  background: #202024;
+  border: 1px solid #2e3136;
+  color: #f1f1f1;
+  font-weight: 600;
+  height: 36px;
+  padding: 0 14px;
+}
+
+:root .ape-pick-action:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+:root .ape-pick-track {
+  background: #202024;
+  height: 3px;
+  margin: 0 18px;
+}
+
+:root .ape-pick-fill {
+  background: #d5015b;
+  border-radius: 2px;
+  height: 100%;
+  transition: width 0.4s;
+  width: 0;
+}
+
+:root .ape-pick-list {
+  max-height: 176px;
+  overflow-y: auto;
+  padding: 6px 8px 8px;
+}
+
+:root .ape-pick-row {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+}
+
+:root .ape-pick-dot {
+  background: #3b3f46;
+  border-radius: 50%;
+  box-sizing: border-box;
+  flex: none;
+  height: 8px;
+  width: 8px;
+}
+
+:root .ape-pick-dot[data-ape-pick-dot='scanning'] {
+  animation: ape-pick-spin 0.8s linear infinite;
+  background: none;
+  border: 2px solid #ff4d94;
+  border-top-color: transparent;
+  height: 10px;
+  width: 10px;
+}
+
+:root .ape-pick-dot[data-ape-pick-dot='dub'] {
+  background: #d5015b;
+}
+
+:root .ape-pick-dot[data-ape-pick-dot='sub'] {
+  background: #6b6e78;
+}
+
+:root .ape-pick-dot[data-ape-pick-dot='failed'] {
+  background: #9a9aa8;
+}
+
+:root .ape-pick-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .ape-pick-state {
+  color: #9a9aa8;
+  font: 400 12px/1.4 'DM Mono', ui-monospace, Menlo, monospace;
+  white-space: nowrap;
+}
+
+:root .ape-pick-row[data-ape-pick-row='scanning'] .ape-pick-state {
+  color: #ff4d94;
+}
+
+:root .ape-pick-row[data-ape-pick-row='dub'] .ape-pick-state {
+  color: #f1f1f1;
+}
+
+:root .ape-pick-row[data-ape-pick-row='sub'] .ape-pick-state {
+  color: #b4b4bf;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .ape-pick-dot[data-ape-pick-dot='scanning'] {
+    animation: none;
+  }
+
+  :root .ape-pick-fill {
+    transition: none;
+  }
+}

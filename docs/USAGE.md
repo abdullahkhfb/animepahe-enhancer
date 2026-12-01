@@ -45,10 +45,10 @@ When you watch an episode on animepahe:
         (![Play](assets/play.svg)), a top-left **time-remaining badge**
         (![14 min left](assets/cw-time-left.svg), or `Almost done` when under 60
         seconds remain), and a top-right **remove button**
-        (![✕](assets/close.svg), always visible on touch devices)
+        (![Remove](assets/close.svg), always visible on touch devices)
 1.  Click any card to jump directly back to that episode; the video player will
     automatically seek to your saved timestamp.
-1.  Click the top-right **✕** button on a card to remove that series from your
+1.  Click the top-right **Remove** button (![Remove](assets/close.svg)) on a card to remove that series from your
     list.
 1.  Use **Show more / Show less** (![Show more](assets/cw-btn-more.svg)) in the
     shelf header (next to the pink entry count pill ![6](assets/cw-count.svg))
@@ -74,7 +74,7 @@ finish):
     corner of their card; sub-only episodes receive a dark frosted-glass **SUB
     ONLY** badge (![• SUB ONLY](assets/badge-sub-only.svg)) with a grey dot.
 *   Next to the page's `Episodes (N)` heading, an inline summary
-    (![🎙 6 of 9 dubbed](assets/badge-dub-summary.svg)) shows the total dubbed
+    (![6 of 9 dubbed](assets/badge-dub-summary.svg)) shows the total dubbed
     count (`6 of 9 dubbed`) alongside a segmented pink/grey progress bar.
 *   A rich status toast in the bottom-right corner displays a pink progress ring
     (![Progress ring](assets/progress-ring.svg)) and live percentage while
@@ -106,10 +106,19 @@ finish):
 
 *   Enabled by default and toggleable via the **Scan homepage cards** sub-option
     inside the DUB Detector row in the popup.
+*   By default homepage cards are not scanned automatically. Click **Choose
+    cards to scan** (![Choose cards to scan](assets/pick-toggle.svg)) at the
+    right of the heading, tick the shows you care about
+    (![Not picked](assets/pick-box.svg) → ![Picked](assets/pick-box-on.svg)) and
+    press **Scan N in queue**; a panel tracks the queue and each card gets its
+    badge as it finishes. Turn on **Batch scan all cards** to scan every visible
+    card automatically instead. While choosing, the **Dubbed** button is
+    disabled (![Dubbed button disabled](assets/seg-dubbed-locked.svg)); it works
+    as normal when only batch scan is on.
 *   While a card is being checked on a cache miss, it shows a temporary dark
     glass **SCANNING** spinner badge (![◌ SCANNING](assets/badge-scanning.svg)).
 *   Cards with dubbed episodes receive a pink badge
-    (![🎙 6/10](assets/badge-dub-home.svg)) showing the microphone icon,
+    (![6/10](assets/badge-dub-home.svg)) showing the microphone icon,
     `dubbed/total` count (e.g., `6/10`), and a visual coverage meter bar.
     Sub-only series receive the dark glass **SUB ONLY** badge
     (![• SUB ONLY](assets/badge-sub-only.svg)).
@@ -313,9 +322,11 @@ lights one proportional segment per enabled feature (for example,
     *   **Continue Watching**: `Classic style` (default **Off**; turn it On for
         the old poster-card look — the shelf updates instantly, no reload
         needed)
-    *   **DUB Detector**: `Scan homepage cards` (default **On**), `Poster grid`
-        (default **On**) and, nested under it, `Dubbed view` (default **On**;
-        dimmed unless the two options above are on)
+    *   **DUB Detector**: `Scan homepage cards` (default **On**) with
+        `Choose cards to scan` (default **On**) and `Batch scan all cards`
+        (default **Off**) nested under it, then `Poster grid` (default **On**)
+        and, nested under it, `Dubbed view` (default **On**; dimmed unless the
+        options above it are on)
     *   **Intro / Outro Skip**: `Auto-skip automatically` (default **Off**) and
         `Highlight on progress bar` (default **On**)
 

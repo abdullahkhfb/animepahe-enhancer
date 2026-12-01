@@ -297,6 +297,7 @@ export class PosterGrid {
         this._dubCount = el("span", "ape-pg-count");
         btn.append(this._dubCount);
       }
+      btn.dataset.apeView = id;
       btn.addEventListener("click", () => this._setView(id));
       this._segBtns[id] = btn;
       seg.appendChild(btn);
