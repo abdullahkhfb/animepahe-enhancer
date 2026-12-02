@@ -13,25 +13,25 @@ just the human-readable "what changed and why."
 
 ## Contents
 
-- [How to write a release entry](#how-to-write-a-release-entry)
-- [Keeping this file manageable](#keeping-this-file-manageable)
-- [Unreleased](#unreleased)
-- [v0.3.1.25 — 2026-12-02 — Dub Detector Overhaul](#v03125--2026-12-02--dub-detector-overhaul)
-- [v0.3.1.24 — 2026-12-02](#v03124--2026-12-02)
-- [v0.3.1.23 — 2026-12-01](#v03123--2026-12-01)
-- [v0.3.1.22 — 2026-11-23](#v03122--2026-11-23)
-- [v0.3.1.21 — 2026-11-18](#v03121--2026-11-18)
-- [v0.3.1.20 — 2026-11-13](#v03120--2026-11-13)
-- [v0.3.1.19 — 2026-11-04](#v03119--2026-11-04)
-- [v0.3.1.18 — 2026-11-01](#v03118--2026-11-01)
-- [v0.3.1.17 — 2026-10-21](#v03117--2026-10-21)
-- [v0.3.1.16 — 2026-10-21](#v03116--2026-10-21)
-- [v0.3.1.5 — 2026-10-13](#v0315--2026-10-13)
-- [v0.3.1.2 — 2026-09-13](#v0312--2026-09-13)
-- [v0.3.1.1 — 2026-09-05](#v0311--2026-09-05)
-- [v0.3.1.0 — 2026-08-03](#v0310--2026-08-03)
-- [v0.3.0.0 — 2026-08-02](#v0300--2026-08-02)
-- [v0.2.0.1 — 2026-07-20](#v0201--2026-07-20)
+*   [How to write a release entry](#how-to-write-a-release-entry)
+*   [Keeping this file manageable](#keeping-this-file-manageable)
+*   [Unreleased](#unreleased)
+*   [v0.3.1.25 — 2026-12-02 - Dub Detector Overhaul](#v03125--2026-12-02---dub-detector-overhaul)
+*   [v0.3.1.24 — 2026-12-02](#v03124--2026-12-02)
+*   [v0.3.1.23 — 2026-12-01](#v03123--2026-12-01)
+*   [v0.3.1.22 — 2026-11-23](#v03122--2026-11-23)
+*   [v0.3.1.21 — 2026-11-18](#v03121--2026-11-18)
+*   [v0.3.1.20 — 2026-11-13](#v03120--2026-11-13)
+*   [v0.3.1.19 — 2026-11-04](#v03119--2026-11-04)
+*   [v0.3.1.18 — 2026-11-01](#v03118--2026-11-01)
+*   [v0.3.1.17 — 2026-10-21](#v03117--2026-10-21)
+*   [v0.3.1.16 — 2026-10-21](#v03116--2026-10-21)
+*   [v0.3.1.5 — 2026-10-13](#v0315--2026-10-13)
+*   [v0.3.1.2 — 2026-09-13](#v0312--2026-09-13)
+*   [v0.3.1.1 — 2026-09-05](#v0311--2026-09-05)
+*   [v0.3.1.0 — 2026-08-03](#v0310--2026-08-03)
+*   [v0.3.0.0 — 2026-08-02](#v0300--2026-08-02)
+*   [v0.2.0.1 — 2026-07-20](#v0201--2026-07-20)
 
 ## How to write a release entry
 
@@ -81,6 +81,15 @@ the template above, that's a lot of releases — but if it ever gets close:
     history regardless of what's mirrored here.
 
 ## Unreleased
+
+### Changed
+
+- **Screenshots**: the home page, episode list and player screenshots (`sc1`,
+  `sc2`, `sc3`) are refreshed with their 1280 × 800 store copies. The popup
+  screenshot (`sc5`) now shows the DUB Detector row expanded, with its Scan
+  homepage cards, Poster grid and Dubbed view options and the DUB group in the
+  Advanced tab, instead of Continue Watching. It matches v0.3.1.25.
+- The README version badge and screenshot descriptions match the current build.
 
 ## v0.3.1.25 — 2026-12-02 - Dub Detector Overhaul
 
