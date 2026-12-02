@@ -45,7 +45,7 @@ Every store wants 1280 × 800 images. The ready-sized copies live in
 | `sc1_1280x800.png`      | Home page with DUB coverage meters and SUB ONLY badges     |
 | `sc2_1280x800.png`      | Episode list with the dubbed summary bar and DUB badges    |
 | `sc3_1280x800.png`      | Player page with the inline DUB badge                      |
-| `sc4_1280x800.png`      | Continue Watching shelf                                    |
+| `sc4_1280x800.png`      | Continue Watching shelf above Latest Releases              |
 | `sc5_1280x800.png`      | The popup with DUB Detector expanded (all three tabs)      |
 | `sc6_1280x800.png`      | Skip Intro button and progress bar highlights              |
 | `sc7_1280x800.png`      | Browse with combined filters                               |

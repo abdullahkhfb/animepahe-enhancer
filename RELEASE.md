@@ -84,8 +84,8 @@ the template above, that's a lot of releases — but if it ever gets close:
 
 ### Changed
 
-- **Screenshots**: the home page, episode list and player screenshots (`sc1`,
-  `sc2`, `sc3`) are refreshed with their 1280 × 800 store copies. The popup
+- **Screenshots**: the home page, episode list, player and Continue Watching
+  screenshots (`sc1` to `sc4`) are refreshed with their 1280 × 800 store copies. The popup
   screenshot (`sc5`) now shows the DUB Detector row expanded, with its Scan
   homepage cards, Poster grid and Dubbed view options and the DUB group in the
   Advanced tab, instead of Continue Watching. It matches v0.3.1.25.
