@@ -81,7 +81,7 @@ async function removePrefixed(prefixes) {
   await chrome.storage.local.remove(await keysWithPrefixes(prefixes));
 }
 
-export async function initFeaturesTab({ panel, timeline, notifyReload }) {
+export async function initFeaturesTab({ panel, timeline }) {
   let settings = await storage.getSettings();
 
   const states = () =>
@@ -92,10 +92,10 @@ export async function initFeaturesTab({ panel, timeline, notifyReload }) {
     settings = await storage.setSettings(patch);
     timeline.update(states());
     syncSubDependencies();
-    notifyReload();
+    // Open pages pick the change up on their own (see content/main.js).
   }
 
-  // A sub-option that needs other options (e.g. choosing homepage cards needs
+  // A sub-option that needs other options (e.g. the Dubbed view needs
   // homepage scanning) is dimmed, inert and shown as off while they are off.
   // Its stored value is kept, so it comes back as it was.
   function syncSubDependencies() {

@@ -27,11 +27,14 @@ import { KEYS } from "../../helpers/storage.js";
 import { throttler } from "../../helpers/throttler.js";
 import { injectStylesheet } from "../../helpers/styles.js";
 import { showStatus } from "../../helpers/pill.js";
+import { Lifecycle } from "../../helpers/lifecycle.js";
 import { micIcon, playIcon } from "../../helpers/icons.js";
 
 const ROOT_ID = "ape-pg-root";
 const HIDE_ATTR = "data-ape-pg-hide";
-const POOL_PAGES = 1;
+// Pages of releases checked when the Dubbed view opens ("Check more releases"
+// then adds one page at a time).
+const POOL_PAGES = 3;
 const SKELETON_COUNT = 12;
 const PLACEHOLDER_TONES = 6;
 
@@ -41,8 +44,6 @@ const el = (tag, cls, text) => {
   if (text != null) n.textContent = text;
   return n;
 };
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -122,8 +123,7 @@ export class PosterGrid {
 
     this._scanOn = settings.dubHomeScanEnabled !== false;
     this._dubbedOn = this._scanOn && settings.dubDubbedViewEnabled !== false;
-    this._batchSize = Math.max(1, settings.dubHomeBatchSize ?? 2);
-    this._batchDelay = settings.dubBatchDelay ?? 2000;
+    this._batchSize = Math.max(1, settings.dubHomeBatchSize ?? 3);
     this._cacheTtlMs = (settings.cacheTtlHours ?? 24) * 60 * 60 * 1_000;
 
     this._root = null;
@@ -148,6 +148,19 @@ export class PosterGrid {
     this._pool = { entries: [], seen: new Set(), pages: 0, last: 1, loading: false, error: false };
     this._scanBusy = false;
     this._scanFetched = false;
+    this._life = new Lifecycle();
+  }
+
+  /** Removes the grid and gives the site's own list back. */
+  destroy() {
+    this._life.dispose();
+    this._failed = true;
+    this._gen++;
+    this._root?.remove();
+    this._root = null;
+    for (const n of document.querySelectorAll(`[${HIDE_ATTR}]`)) {
+      n.removeAttribute(HIDE_ATTR);
+    }
   }
 
   /** Begins watching the page and mounts the grid as soon as it can. */
@@ -160,7 +173,8 @@ export class PosterGrid {
       // Falls back to the Releases view.
     }
 
-    new MutationObserver((records) => {
+    if (this._life.disposed) return;
+    this._life.observe(document.body, { childList: true, subtree: true }, (records) => {
       if (this._scheduled) return;
       // Our own redraws (cards, badges, the status pill) never change what the
       // site's own list needs hiding, so only outside changes trigger a mount.
@@ -172,7 +186,7 @@ export class PosterGrid {
         this._scheduled = false;
         this._mount();
       });
-    }).observe(document.body, { childList: true, subtree: true });
+    });
     this._mount();
   }
 
@@ -181,7 +195,7 @@ export class PosterGrid {
   _isOwnMutation(record) {
     const t =
       record.target.nodeType === 1 ? record.target : record.target.parentElement;
-    return !!t && (this._root.contains(t) || !!t.closest("#ape-pill"));
+    return !!t && (!!this._root?.contains(t) || !!t.closest("#ape-pill"));
   }
 
   /** @return {?Element} The site's own "Latest Releases" heading. */
@@ -199,7 +213,7 @@ export class PosterGrid {
   }
 
   _mount() {
-    if (this._failed || getPageType() !== PAGE.HOME) return;
+    if (this._life.disposed || this._failed || getPageType() !== PAGE.HOME) return;
 
     let root = document.getElementById(ROOT_ID);
     if (!root) {
@@ -532,8 +546,10 @@ export class PosterGrid {
     this._renderDubbed();
     try {
       for (let i = 0; i < n && pool.pages < pool.last; i++) {
+        if (this._life.disposed) return;
         const page = pool.pages + 1;
         const json = await throttler.fetch(`/api?m=airing&page=${page}`, true);
+        if (this._life.disposed) return;
         if (!json || !Array.isArray(json.data)) {
           throw new Error("Unexpected API response");
         }
@@ -573,8 +589,8 @@ export class PosterGrid {
     try {
       await hydrateCache();
       for (;;) {
+        if (this._life.disposed) break;
         const entries = this._pool.entries;
-
         for (const e of entries) {
           if (e.state !== "pending") continue;
           const hit = readCacheSync(homeCacheKey(e.item.anime_session), this._cacheTtlMs);
@@ -591,15 +607,15 @@ export class PosterGrid {
             this._setEntry(e, await this._detector.getStats(e.item.anime_session));
           }),
         );
+        if (this._life.disposed) break;
         this._renderDubbed();
         this._reportProgress();
-        await sleep(this._batchDelay);
       }
     } finally {
       this._scanBusy = false;
     }
 
-    if (this._scanFetched && this._pendingCount() === 0) {
+    if (!this._life.disposed && this._scanFetched && this._pendingCount() === 0) {
       this._scanFetched = false;
       const dubs = this._pool.entries.filter((e) => e.state === "dub").length;
       showStatus(
@@ -612,7 +628,7 @@ export class PosterGrid {
 
   _reportProgress() {
     const total = this._pool.entries.length;
-    if (!total || !this._dubBody || this._dubBody.hidden) return;
+    if (this._life.disposed || !total || !this._dubBody || this._dubBody.hidden) return;
     const done = total - this._pendingCount();
     if (done >= total) return;
     showStatus({

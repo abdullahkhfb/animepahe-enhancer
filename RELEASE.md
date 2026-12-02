@@ -13,24 +13,25 @@ just the human-readable "what changed and why."
 
 ## Contents
 
-*   [How to write a release entry](#how-to-write-a-release-entry)
-*   [Keeping this file manageable](#keeping-this-file-manageable)
-*   [Unreleased](#unreleased)
-*   [v0.3.1.24 — 2026-12-02](#v03124--2026-12-02)
-*   [v0.3.1.23 — 2026-12-01](#v03123--2026-12-01)
-*   [v0.3.1.22 — 2026-11-23](#v03122--2026-11-23)
-*   [v0.3.1.21 — 2026-11-18](#v03121--2026-11-18)
-*   [v0.3.1.20 — 2026-11-13](#v03120--2026-11-13)
-*   [v0.3.1.19 — 2026-11-04](#v03119--2026-11-04)
-*   [v0.3.1.18 — 2026-11-01](#v03118--2026-11-01)
-*   [v0.3.1.17 — 2026-10-21](#v03117--2026-10-21)
-*   [v0.3.1.16 — 2026-10-21](#v03116--2026-10-21)
-*   [v0.3.1.5 — 2026-10-13](#v0315--2026-10-13)
-*   [v0.3.1.2 — 2026-09-13](#v0312--2026-09-13)
-*   [v0.3.1.1 — 2026-09-05](#v0311--2026-09-05)
-*   [v0.3.1.0 — 2026-08-03](#v0310--2026-08-03)
-*   [v0.3.0.0 — 2026-08-02](#v0300--2026-08-02)
-*   [v0.2.0.1 — 2026-07-20](#v0201--2026-07-20)
+- [How to write a release entry](#how-to-write-a-release-entry)
+- [Keeping this file manageable](#keeping-this-file-manageable)
+- [Unreleased](#unreleased)
+- [v0.3.1.25 — 2026-12-02 — Dub Detector Overhaul](#v03125--2026-12-02--dub-detector-overhaul)
+- [v0.3.1.24 — 2026-12-02](#v03124--2026-12-02)
+- [v0.3.1.23 — 2026-12-01](#v03123--2026-12-01)
+- [v0.3.1.22 — 2026-11-23](#v03122--2026-11-23)
+- [v0.3.1.21 — 2026-11-18](#v03121--2026-11-18)
+- [v0.3.1.20 — 2026-11-13](#v03120--2026-11-13)
+- [v0.3.1.19 — 2026-11-04](#v03119--2026-11-04)
+- [v0.3.1.18 — 2026-11-01](#v03118--2026-11-01)
+- [v0.3.1.17 — 2026-10-21](#v03117--2026-10-21)
+- [v0.3.1.16 — 2026-10-21](#v03116--2026-10-21)
+- [v0.3.1.5 — 2026-10-13](#v0315--2026-10-13)
+- [v0.3.1.2 — 2026-09-13](#v0312--2026-09-13)
+- [v0.3.1.1 — 2026-09-05](#v0311--2026-09-05)
+- [v0.3.1.0 — 2026-08-03](#v0310--2026-08-03)
+- [v0.3.0.0 — 2026-08-02](#v0300--2026-08-02)
+- [v0.2.0.1 — 2026-07-20](#v0201--2026-07-20)
 
 ## How to write a release entry
 
@@ -81,6 +82,52 @@ the template above, that's a lot of releases — but if it ever gets close:
 
 ## Unreleased
 
+## v0.3.1.25 — 2026-12-02 - Dub Detector Overhaul
+
+Homepage cards are now always batch scanned, and the anime page reports dubs
+for the whole show.
+
+### Added in v0.3.1.25
+
+- **Whole-show dub summary**: the anime page's `X of Y dubbed` summary now
+  counts every episode of the show (for example `366 of 366`), not only the
+  episodes on the page you are looking at.
+- **Listed-audio scan on the anime page**: episode badges come from the show's
+  release list (one request per page of the list) instead of probing episodes
+  one by one, so a long show is badged with far fewer requests.
+- **Settings apply without reloading the page.** Switching a feature on or
+  off, changing one of its options or applying an advanced setting takes effect
+  on every open animepahe tab at once. A feature that is switched off removes
+  everything it added; the "Reload page to apply" notice is gone from the popup.
+
+### Added in v0.3.1.25 (episode number)
+
+- **Season-aware episode number**: Continue Watching reads the episode number
+  without mistaking the season in a show's name
+  ("2nd Season", "Season 2", "Part 2") for it. A show such as _The Apothecary
+  Diaries 2nd Season_ episode 3 now shows **EP 3**, not **EP 2**.
+
+### Changed in v0.3.1.25
+
+- **Dubbed view initial pool**: now checks the first 3 pages of releases when
+  opened (was 2); **Check more releases** still adds one page at a time.
+- **Homepage scan batch size is now 3** (was 2): the homepage checks 3 cards at
+  a time by default. It is still adjustable from 1 to 10.
+- **Homepage cards are always batch scanned** when **Scan homepage cards** is
+  on. Homepage and anime-page dub detection now use audio information from the
+  release list instead of probing individual episodes; entries without an
+  audio label are marked as subbed.
+
+### Removed in v0.3.1.25
+
+- **Choose cards to scan** and **Batch scan all cards**: both options, the
+  checkbox picker, its queue panel and the Dubbed button lock are gone. Old
+  saved values for them are ignored.
+
+[Full changelog][full-changelog-v25]
+
+[full-changelog-v25]: https://github.com/abdullahkhfb/animepahe-enhancer/compare/v0.3.1.24...v0.3.1.25
+
 ## v0.3.1.24 — 2026-12-02
 
 Adds Choose cards to scan, a way to pick which homepage cards get scanned, and
@@ -105,9 +152,8 @@ keeps the Dubbed view out of its way.
   line (the notes moved into tooltips), so the DUB Detector row is 564px tall
   when expanded, well inside the 600px the browser allows, and the popup never
   needs scrolling.
-- **Screenshots**: a Choose cards to scan screenshot (`sc11`) and a popup
-  screenshot with the DUB Detector sub-options expanded (`sc12`), each with a
-  1280 × 800 store copy.
+- **Screenshots**: a Choose cards to scan screenshot (`sc11`) with a 1280 × 800
+  store copy.
 
 [Full changelog][full-changelog-v24]
 
@@ -132,7 +178,7 @@ dub of each show, so dubbed episodes now have their own section.
   newest dubbed episode of each show under the heading **Latest Dub Releases**;
   the cards use posters instead of episode thumbnails, and clicking one plays
   that episode directly. When the sub is ahead, the card says so (`Sub is 2
-  ahead`). Opening the view checks one page of releases, and **Check more
+ahead`). Opening the view checks one page of releases, and **Check more
   releases** adds one page at a time, so it stays light on animepahe's servers.
   It is a nested sub-option (**Dubbed view**, on by default) that is dimmed
   unless **Poster grid** and **Scan homepage cards** are on, and your last view

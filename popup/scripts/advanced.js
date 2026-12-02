@@ -12,7 +12,7 @@ const CHIP_LABELS = {
   "Binge Watch": "Binge",
 };
 
-export async function initAdvancedTab({ panel, notifyReload }) {
+export async function initAdvancedTab({ panel }) {
   let settings = await storage.getSettings();
   let pending = {};
   const rowByKey = new Map();
@@ -100,7 +100,6 @@ export async function initAdvancedTab({ panel, notifyReload }) {
       chips.setDirty(groupOf(key).group, false);
     }
     updateApplyState();
-    notifyReload();
   });
 
   resetAllBtn.addEventListener("click", async () => {
@@ -126,6 +125,5 @@ export async function initAdvancedTab({ panel, notifyReload }) {
       chips.setDirty(group.group, false);
     }
     updateApplyState();
-    notifyReload();
   });
 }

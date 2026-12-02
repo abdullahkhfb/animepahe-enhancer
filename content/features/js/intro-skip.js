@@ -4,7 +4,8 @@ import {
   resolveIdsForAnime,
 } from "../../helpers/timestamps-db.js";
 import { injectStylesheet } from "../../helpers/styles.js";
-import { showAction } from "../../helpers/pill.js";
+import { showAction as showPillAction, hideStatus } from "../../helpers/pill.js";
+import { Lifecycle } from "../../helpers/lifecycle.js";
 
 const MSG = {
   SET_RANGES: "AP_IS_SET_RANGES",
@@ -26,6 +27,8 @@ export class IntroSkip {
 
     this._currentRangeKey = null;
     this._lastPayload = null;
+    this._life = new Lifecycle();
+    this._busy = false;
 
     this._boundOnMessage = this._onMessage.bind(this);
   }
@@ -33,19 +36,31 @@ export class IntroSkip {
   async init(_initialPageType) {
     injectStylesheet("ape-is-styles", "content/features/css/intro-skip.css");
 
-    window.addEventListener("message", this._boundOnMessage);
+    this._life.listen(window, "message", this._boundOnMessage);
 
     this._handleRoute();
     let currentUrl = location.href;
-    new MutationObserver(() => {
+    this._life.observe(document.body, { childList: true, subtree: true }, () => {
       if (location.href !== currentUrl) {
         currentUrl = location.href;
         this._handleRoute();
       }
-    }).observe(document.body, { childList: true, subtree: true });
+    });
+  }
+
+  _show(opts) {
+    if (!this._life.disposed) showPillAction(opts);
+  }
+
+  /** Stops skipping: the player gets empty ranges, so its button and bar highlights go away. */
+  destroy() {
+    this._life.dispose();
+    this._clearRanges();
+    if (this._busy) hideStatus();
   }
 
   async _handleRoute() {
+    if (this._life.disposed) return;
     const pageType = getPageType();
     if (pageType !== PAGE.PLAYER) {
       this._clearRanges();
@@ -88,7 +103,7 @@ export class IntroSkip {
     const meta = this._extractPlayerMeta();
     if (!meta.animeSession || !meta.animeTitle || meta.epNumber === "?") {
       // Title/episode may still be loading; retry shortly.
-      setTimeout(() => this._initPlayer(), 800);
+      this._life.timeout(() => this._initPlayer(), 800);
       return;
     }
 
@@ -96,7 +111,16 @@ export class IntroSkip {
     if (rangeKey === this._currentRangeKey) return;
     this._currentRangeKey = rangeKey;
 
-    showAction({ icon: "spinner", text: "Resolving anime" });
+    this._busy = true;
+    try {
+      await this._lookupAndSend(meta);
+    } finally {
+      this._busy = false;
+    }
+  }
+
+  async _lookupAndSend(meta) {
+    this._show({ icon: "spinner", text: "Resolving anime" });
 
     let ids = null;
     try {
@@ -109,10 +133,11 @@ export class IntroSkip {
       console.warn("[IntroSkip] Failed to resolve IDs:", err);
     }
 
+    if (this._life.disposed) return;
     const anidbId = ids?.anidbId ?? null;
 
     if (!anidbId) {
-      showAction({
+      this._show({
         icon: "dot",
         text: "No skip data",
         detail: "not in database",
@@ -122,7 +147,7 @@ export class IntroSkip {
       return;
     }
 
-    showAction({ icon: "spinner", text: "Looking up timestamps" });
+    this._show({ icon: "spinner", text: "Looking up timestamps" });
 
     let timestamps;
     try {
@@ -130,11 +155,13 @@ export class IntroSkip {
         anidbId,
         meta.epNumber,
         this._settings,
-        (msg) => showAction({ icon: "spinner", text: msg }),
+        (msg) => {
+          this._show({ icon: "spinner", text: msg });
+        },
       );
     } catch (err) {
       console.error("[IntroSkip] Failed to load timestamps:", err);
-      showAction({
+      this._show({
         icon: "dot",
         text: "Skip data unavailable",
         detail: "database fetch failed",
@@ -144,11 +171,12 @@ export class IntroSkip {
       return;
     }
 
+    if (this._life.disposed) return;
     const hasIntro = timestamps.intro && timestamps.intro.start != null;
     const hasOutro = timestamps.outro && timestamps.outro.start != null;
 
     if (!hasIntro && !hasOutro) {
-      showAction({
+      this._show({
         icon: "dot",
         text: "No skip data",
         detail: "none for this episode",
@@ -158,7 +186,7 @@ export class IntroSkip {
       return;
     }
 
-    showAction({
+    this._show({
       icon: "skip",
       text: "Skip data ready",
       detail:
@@ -192,7 +220,7 @@ export class IntroSkip {
       } catch {}
     }
 
-    setTimeout(() => {
+    this._life.timeout(() => {
       for (const f of this._getPlayerIframes()) {
         try {
           f.contentWindow?.postMessage(payload, "*");

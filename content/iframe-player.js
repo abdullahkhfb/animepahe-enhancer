@@ -11,13 +11,30 @@ const MSG = {
 const DEFAULT_UPDATE_INTERVAL = 2_000;
 const SKIP_BTN_ID = "ape-is-skip-btn";
 
+// How often playback progress is reported. Read once at start and kept current
+// when the setting changes, so a new value applies to a video that is playing.
+let updateInterval = DEFAULT_UPDATE_INTERVAL;
+const intervalListeners = new Set();
+
+function readInterval(settings) {
+  const n = Number(settings?.playerUpdateInterval);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_UPDATE_INTERVAL;
+}
+
 (async function init() {
-  let updateInterval = DEFAULT_UPDATE_INTERVAL;
   try {
     const { ape_settings } = await chrome.storage.local.get("ape_settings");
-    if (ape_settings?.playerUpdateInterval) {
-      updateInterval = ape_settings.playerUpdateInterval;
-    }
+    updateInterval = readInterval(ape_settings);
+  } catch {}
+
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local" || !changes.ape_settings) return;
+      const next = readInterval(changes.ape_settings.newValue);
+      if (next === updateInterval) return;
+      updateInterval = next;
+      for (const fn of intervalListeners) fn();
+    });
   } catch {}
 
   // kwik can rebuild <video> while initializing; re-wire whenever a different element appears.
@@ -27,7 +44,7 @@ const SKIP_BTN_ID = "ape-is-skip-btn";
     const v = findVideo();
     if (v && v !== currentVideo) {
       currentVideo = v;
-      setup(v, updateInterval);
+      setup(v);
     }
   };
 
@@ -119,7 +136,7 @@ function clickPlayOverlay() {
   );
 }
 
-function setup(video, updateInterval) {
+function setup(video) {
   ensurePlayback(video);
 
   window.parent.postMessage({ type: MSG.REQUEST_TIME }, "*");
@@ -159,6 +176,13 @@ function setup(video, updateInterval) {
   });
 
   let updateTimer = null;
+
+  // A changed interval restarts the timer of a video that is playing.
+  intervalListeners.add(() => {
+    if (!updateTimer) return;
+    clearInterval(updateTimer);
+    updateTimer = setInterval(reportProgress, updateInterval);
+  });
 
   video.addEventListener("play", () => {
     if (updateTimer) return;

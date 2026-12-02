@@ -14,6 +14,10 @@ export class SkipWait {
     document.addEventListener("click", this._onClick, true);
   }
 
+  destroy() {
+    document.removeEventListener("click", this._onClick, true);
+  }
+
   _findPaheLink(event) {
     if (!(event.target instanceof Element)) return null;
     const a = event.target.closest("a[href]");

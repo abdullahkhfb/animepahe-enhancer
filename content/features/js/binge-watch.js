@@ -1,6 +1,7 @@
 import { PAGE, getPageType, getPageSessions } from "../../helpers/router.js";
 import { throttler } from "../../helpers/throttler.js";
-import { showAction } from "../../helpers/pill.js";
+import { showAction, hideStatus } from "../../helpers/pill.js";
+import { Lifecycle } from "../../helpers/lifecycle.js";
 
 const MSG = { ENDED: "AP_BW_ENDED" };
 
@@ -13,20 +14,36 @@ export class BingeWatch {
     this._countdownMs = settings.bingeWatchCountdownMs ?? 5000;
     this._cancelled = false;
     this._navigateTimer = null;
+    this._tickInterval = null;
+    this._countdownShown = false;
+    this._life = new Lifecycle();
     this._boundOnMessage = this._onMessage.bind(this);
   }
 
   async init(_initialPageType) {
-    window.addEventListener("message", this._boundOnMessage);
+    this._life.listen(window, "message", this._boundOnMessage);
     this._handleRoute();
 
     let currentUrl = location.href;
-    new MutationObserver(() => {
+    this._life.observe(document.body, { childList: true, subtree: true }, () => {
       if (location.href !== currentUrl) {
         currentUrl = location.href;
         this._handleRoute();
       }
-    }).observe(document.body, { childList: true, subtree: true });
+    });
+  }
+
+  /** Stops watching and cancels a countdown that is running. */
+  destroy() {
+    this._life.dispose();
+    clearInterval(this._tickInterval);
+    clearTimeout(this._navigateTimer);
+    this._tickInterval = null;
+    this._cancelled = true;
+    if (this._countdownShown) {
+      this._countdownShown = false;
+      hideStatus();
+    }
   }
 
   _maybeAutoLoadEmbed() {
@@ -39,11 +56,14 @@ export class BingeWatch {
 
     if (tryClick()) return;
 
-    const observer = new MutationObserver(() => {
-      if (tryClick()) observer.disconnect();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    setTimeout(() => observer.disconnect(), CLICK_TO_LOAD_WAIT_MS);
+    const observer = this._life.observe(
+      document.body,
+      { childList: true, subtree: true },
+      () => {
+        if (tryClick()) observer.disconnect();
+      },
+    );
+    this._life.timeout(() => observer.disconnect(), CLICK_TO_LOAD_WAIT_MS);
   }
 
   _handleRoute() {
@@ -61,6 +81,7 @@ export class BingeWatch {
   }
 
   async _onEpisodeEnded() {
+    if (this._life.disposed) return;
     const sessions = getPageSessions();
     if (!sessions?.animeSession || !sessions?.epSession) return;
 
@@ -70,6 +91,11 @@ export class BingeWatch {
       sessions.animeSession,
       sessions.epSession,
     );
+    // Turned off while the next episode was being looked up.
+    if (this._life.disposed) {
+      hideStatus();
+      return;
+    }
 
     if (!nextEpSession) {
       showAction({
@@ -110,6 +136,7 @@ export class BingeWatch {
 
     const cancel = () => {
       this._cancelled = true;
+      this._countdownShown = false;
       clearInterval(tickInterval);
       clearTimeout(this._navigateTimer);
       showAction({
@@ -119,6 +146,7 @@ export class BingeWatch {
       });
     };
 
+    this._countdownShown = true;
     render();
 
     const tickInterval = setInterval(() => {
@@ -129,9 +157,11 @@ export class BingeWatch {
       }
       render();
     }, 1000);
+    this._tickInterval = tickInterval;
 
     this._navigateTimer = setTimeout(() => {
       clearInterval(tickInterval);
+      this._countdownShown = false;
       if (!this._cancelled) location.href = nextUrl;
     }, this._countdownMs);
   }

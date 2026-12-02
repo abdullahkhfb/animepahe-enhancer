@@ -145,7 +145,7 @@ animepahe-enhancer/
 │   ├── components/               # One file per component
 │   │   ├── dom.js                #   h() element builder
 │   │   ├── icons/                #   One file per icon + the real site/MalSync logos
-│   │   ├── ui/                   #   Toggle, Button, StatChip, Stepper, Notice
+│   │   ├── ui/                   #   Toggle, Button, StatChip, Stepper
 │   │   ├── layout/               #   Header, Timeline, Tabs
 │   │   ├── features/             #   FeatureRow + feature-config.js
 │   │   ├── advanced/             #   SettingRow, GroupChips

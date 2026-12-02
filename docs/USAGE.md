@@ -67,8 +67,8 @@ finish):
 
 **Anime episode list page (`/anime/{session}`):**
 
-*   Once episode cards appear on the page, they are scanned using a sequential
-    gallop-then-binary-search algorithm.
+*   Once episode cards appear on the page, they are badged from the show's release list, and the
+    summary counts the whole show.
 *   Dubbed episodes receive a solid brand-pink **DUB** badge
     (![DUB](assets/badge-dub.svg)) with a microphone icon in the top-right
     corner of their card; sub-only episodes receive a dark frosted-glass **SUB
@@ -101,20 +101,13 @@ finish):
     shown as poster cards, and a **Releases / Dubbed** switch appears next to
     the heading. **Dubbed** lists the newest dubbed episode of each recent show
     under the heading **Latest Dub Releases**; click a poster to start watching
-    it directly. It checks one page of releases when you open it, and **Check
+    it directly. It checks 3 pages of releases when you open it, and **Check
     more releases** at the bottom adds one more page at a time.
 
 *   Enabled by default and toggleable via the **Scan homepage cards** sub-option
     inside the DUB Detector row in the popup.
-*   By default homepage cards are not scanned automatically. Click **Choose
-    cards to scan** (![Choose cards to scan](assets/pick-toggle.svg)) at the
-    right of the heading, tick the shows you care about
-    (![Not picked](assets/pick-box.svg) → ![Picked](assets/pick-box-on.svg)) and
-    press **Scan N in queue**; a panel tracks the queue and each card gets its
-    badge as it finishes. Turn on **Batch scan all cards** to scan every visible
-    card automatically instead. While choosing, the **Dubbed** button is
-    disabled (![Dubbed button disabled](assets/seg-dubbed-locked.svg)); it works
-    as normal when only batch scan is on.
+*   Homepage cards are batch scanned automatically; each card gets its badge as
+    its lookup finishes.
 *   While a card is being checked on a cache miss, it shows a temporary dark
     glass **SCANNING** spinner badge (![◌ SCANNING](assets/badge-scanning.svg)).
 *   Cards with dubbed episodes receive a pink badge
@@ -122,7 +115,7 @@ finish):
     `dubbed/total` count (e.g., `6/10`), and a visual coverage meter bar.
     Sub-only series receive the dark glass **SUB ONLY** badge
     (![• SUB ONLY](assets/badge-sub-only.svg)).
-*   Scanning is batched (2 cards at a time by default) to avoid rate-limiting,
+*   Scanning is batched (3 cards at a time by default) to avoid rate-limiting,
     automatically skipping the inter-batch delay when results are cached or have
     no dub.
 
@@ -323,8 +316,7 @@ lights one proportional segment per enabled feature (for example,
         the old poster-card look — the shelf updates instantly, no reload
         needed)
     *   **DUB Detector**: `Scan homepage cards` (default **On**) with
-        `Choose cards to scan` (default **On**) and `Batch scan all cards`
-        (default **Off**) nested under it, then `Poster grid` (default **On**)
+        then `Poster grid` (default **On**)
         and, nested under it, `Dubbed view` (default **On**; dimmed unless the
         options above it are on)
     *   **Intro / Outro Skip**: `Auto-skip automatically` (default **Off**) and
@@ -350,6 +342,8 @@ links to the GitHub source repository and issue tracker, and a recommended
 companion tool, [MalSync](https://malsync.moe/) (with its official logo), for
 syncing watch progress to MyAnimeList, AniList, and Kitsu.
 
-> After toggling a feature or applying an advanced setting, reload the animepahe
-> page for changes to take effect. The popup displays a `Reload page to apply`
-> notice in the timeline bar automatically.
+> Toggling a feature or applying an advanced setting takes effect straight away
+> on every open animepahe tab. No page reload is needed: a feature that is
+> switched off removes everything it added to the page, and one that is
+> switched on starts right where you are.
+

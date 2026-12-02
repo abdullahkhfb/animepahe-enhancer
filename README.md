@@ -42,8 +42,8 @@ openings/endings for you.
 *   **DUB Detector** — Flags dubbed and sub-only episodes with badges, home-card
     coverage meters, and an episode-list summary bar so you don't have to open
     an episode to find out. Optionally turns the homepage into a poster grid
-    with a **Dubbed** view that jumps straight to each show's newest dub, and
-    lets you hand-pick which homepage cards to scan.
+    with a **Dubbed** view that jumps straight to each show's newest dub. Homepage
+    cards are batch scanned automatically.
     [Details](/docs/FEATURES.md#dub-detector)
 
 *   **Smart Search** — Finds a show even if you search by an English title, a
@@ -91,7 +91,6 @@ your device and why.
 ![Schedule page showing this week's airing anime by day, grouped by local air time, with bell and Library buttons on each card](screenshots/sc8.png)
 ![Schedule page with the menu bell open, listing new episodes of followed shows with a Following link in the footer](screenshots/sc9.png)
 ![Home page in the Dubbed view, titled Latest Dub Releases: poster cards for the newest dubbed episode of each show, with DUB badges, episode numbers and Sub is ahead notes](screenshots/sc10.png)
-![The animepahe Enhancer popup (v0.3.1.24) with the DUB Detector row expanded: Scan homepage cards, Choose cards to scan, Batch scan all cards, Poster grid and Dubbed view switches](screenshots/sc12.png)
 
 ## Install
 

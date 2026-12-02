@@ -39,8 +39,7 @@ timeline strip:
     *   Default: **On**
     *   Active pages: Episode list (`/anime/…`) · Home (`/`) · Player
         (`/play/…`)
-    *   Popup sub-options: `Scan homepage cards` (**On**) · `Choose cards to
-        scan` (**On**) · `Batch scan all cards` (**Off**) · `Poster grid`
+    *   Popup sub-options: `Scan homepage cards` (**On**) · `Poster grid`
         (**On**) · `Dubbed view` (**On**)
     *   Storage / cache keys: `d2_{epSession}` · `h3_{animeSession}` ·
         `p2_{animeSession}` · `ape_pg_view`
@@ -239,10 +238,10 @@ heading typography is only copied from the site in the default style):
     `.ape-cw-section` gets the `ape-cw-classic` class; every classic rule sits
     in the last block of `continue-watching.css`, so turning it **Off** simply
     removes the class and the default compact shelf is shown unchanged.
-*   The setting is read when the shelf is built and is also watched through
-    `chrome.storage.onChanged` (`_listenForLayoutChange()`), so flipping the
-    toggle restyles an already-open home page immediately — no reload needed,
-    even though the popup still shows its generic _Reload page to apply_ notice.
+*   The setting is read when the shelf is built. Like every setting, a change is
+    picked up by `content/main.js` through `chrome.storage.onChanged`, which
+    restarts the feature with the new value, so flipping the toggle restyles an
+    already-open home page immediately — no reload needed.
 *   **Images:** the default shows the episode still; the classic style shows the
     anime **poster**. Each entry therefore stores `posterUrl` next to
     `thumbnailUrl` (read by `_imgUrl()`). Entries saved before `posterUrl`
@@ -364,12 +363,20 @@ clean.
         dubs (`No dub found`, `Sub only`) or pauses on a rate limit
         (`Dub scan paused (rate limited)`).
 
-### Two-tier detection and gallop-then-binary-search algorithm
+### Detection
 
-Checking whether a single episode is dubbed (`_isEpisodeDubbed()`)
-checks `chrome.storage.local` first (`d2_{epSession}`, default
-**24-hour TTL**), deduplicates concurrent in-flight lookups via an
-`_inFlight` map, and runs a two-method check:
+**Episode-list and homepage scans** read the show's release list
+(`/api?m=release`, every page). Each episode carries an `audio` field and
+animepahe lists a dub as its own entry whose episodes are `eng`
+(`_loadShowAudio()`). The scan badges every episode card from that list and
+renders `X of Y dubbed` for the whole show, not just the visible page. A title
+that says "sub" is never counted as a dub, and an episode without an `audio`
+field counts as not dubbed.
+
+**The player page** checks the one episode (`_isEpisodeDubbed()`). It looks in
+`chrome.storage.local` first (`d2_{epSession}`, default **24-hour TTL**),
+deduplicates concurrent in-flight lookups via an `_inFlight` map, and runs a
+two-method check:
 
 1.  **Method A — Lightweight JSON API check (`_checkDubViaApi`)**: Requests
     `/api?m=links&id={animeSession}&session={epSession}&p=kwik` and
@@ -383,34 +390,6 @@ checks `chrome.storage.local` first (`d2_{epSession}`, default
     `[data-audio],[data-lang],[data-dub]` attributes, `#pickDownload` /
     `#scrollArea` text, and inline `<script>` audio fields.
 
-Because dubbed episodes on animepahe form a **contiguous block starting
-from Episode 1** (`1 … K` dubbed, `K+1 … N` sub-only), scanning an
-episode list or computing a home card's `dubs/total` ratio uses
-`_findBoundaryConcurrent()` in **O(log n)** requests rather than
-checking every episode:
-
-```mermaid
-flowchart TD
-    A["Collect episode cards & reverse to chronological order (Ep 1 … Ep N)"] --> B["Check endpoints concurrently:
-check(0) and check(N - 1)"]
-    B --> C{"Ep 1 dubbed?"}
-    C -->|No| Z0["Return 0 dubbed
-(all episodes badged SUB ONLY)"]
-    C -->|Yes| D{"Ep N dubbed?"}
-    D -->|Yes| ZN["Return N dubbed
-(all episodes badged DUB)"]
-    D -->|No| E["Optional batch delay (2000 ms default)
-if endpoints were not cached"]
-    E --> F["Sequential Backward Gallop from Ep N - 1
-(step = 1, 2, 4, 8… one request at a time)
-until a dubbed episode is hit"]
-    F --> G["Sequential Binary Search within bracket [dubbedIdx, notDubbedIdx]
-(one request at a time) until right - left == 1"]
-    G --> H["Apply DUB badges to [0 … boundary - 1],
-SUB ONLY badges to [boundary … N - 1],
-and render 'X of Y dubbed' header summary"]
-```
-
 *   **Rate-limit safety (never false `SUB ONLY` badges)**: If any API or HTML
     probe hits a rate limit (HTTP 429/403) or Cloudflare challenge,
     `_fetchDubStatus()` **re-throws** the rate-limit error rather than returning
@@ -420,70 +399,27 @@ and render 'X of Y dubbed' header summary"]
     (home scan and the poster grid's Dubbed view) a failed lookup is simply
     left unbadged and is **not cached**, so the next visit retries it; there
     is no cooldown. `getStats()` resolves `null` instead of rejecting.
-*   **Smart home-page batching (`_batchProcess`)**: Home-page cards are
-    processed in batches of **2 cards** by default (`dubHomeBatchSize`,
-    configurable 1–10) with a **2,000 ms** pause (`dubBatchDelay`, configurable
-    0–10,000 ms) between batches. If every card in a batch was served from cache
-    (`allCached`) or any card in the batch had no dub (`anyNoDub`), the
-    inter-batch delay is skipped automatically.
+*   **Listed audio (no per-episode lookups on the home page)**: every episode
+    in the release list (`/api?m=release`) carries an `audio` field. animepahe
+    lists a dub as its own entry whose episodes are `eng`; a sub entry's
+    episodes are `jpn` with no dub behind them. `_fetchAnimeStats()` therefore
+    reads dub coverage straight from that list: a show costs one request (more
+    only for long, multi-page shows). An item whose title says "sub" is never
+    counted as a dub. Episode-list and player pages still use a per-episode
+    check.
+*   **Home-page batching (`_batchProcess`)**: Home-page cards are processed in
+    rounds of **3 cards** by default (`dubHomeBatchSize`, configurable 1–10).
+    There is no pause between rounds; the shared request throttler is the only
+    pacing.
 *   **Popup Sub-Feature Toggle**: Scanning homepage cards can be toggled
     independently via **Scan homepage cards** (`dubHomeScanEnabled`, default
     **On**) directly inside the DUB Detector row in the popup's Features tab.
-    Nested under it are **Choose cards to scan** (`dubHomePickerEnabled`,
-    default **On**) and **Batch scan all cards** (`dubHomeBatchEnabled`,
-    default **Off**); see [Choosing which homepage cards to
-    scan](#choosing-which-homepage-cards-to-scan). The homepage **Poster
-    grid** (`dubPosterGridEnabled`, default **On**) and its nested **Dubbed
+    With it on, every visible homepage card is batch scanned automatically.
+    The homepage **Poster grid** (`dubPosterGridEnabled`, default **On**) and its nested **Dubbed
     view** (`dubDubbedViewEnabled`, default **On**) live there too. See
     [Poster grid and Dubbed view](#poster-grid-and-dubbed-view).
 
-    In the popup the nested options are drawn as a tree: **Choose cards to
-    scan** and **Batch scan all cards** hang off **Scan homepage cards**, and
-    **Dubbed view** hangs off **Poster grid**.
-
-    ![The popup with the DUB Detector row expanded, showing Scan homepage cards, Choose cards to scan, Batch scan all cards, Poster grid and Dubbed view](../screenshots/sc12.png)
-
-### Choosing which homepage cards to scan
-
-A sub-feature of the DUB Detector (`content/features/js/home-scan-picker.js`,
-`content/features/css/home-scan-picker.css`). Homepage cards are no longer
-scanned automatically unless **Batch scan all cards** is on, so this is how
-you pick the shows worth a lookup. It adds no detection of its own: finding
-cards, badging, caching and pacing all come from the detector
-(`collectHomeCards`, `scanHomeSession`, `runHomeQueue`).
-
-*   **Choose cards to scan**: a button at the right edge of the **Latest
-    Releases** heading (![Choose cards to scan](assets/pick-toggle.svg), and
-    ![Choosing cards](assets/pick-toggle-on.svg) while it is on) puts a checkbox
-    (![Not picked](assets/pick-box.svg) / ![Picked](assets/pick-box-on.svg)) on
-    every card. Click cards (or press Space / Enter on a checkbox) to pick them;
-    clicking a card while choosing ticks it instead of opening it, and a picked
-    card gets a pink outline. The site's own list has two links per card (the
-    thumbnail and the title), but a card still gets exactly one checkbox and
-    one badge. A bar at the bottom
-    (![Selection bar](assets/pick-bar.svg)) shows how many are picked, with
-    **Select all new** (every card without a remembered result), **Clear** and
-    **Scan N in queue**.
-*   **Dubbed view is switched off while choosing**: with **Choose cards to
-    scan** on, the **Dubbed** button is disabled
-    (![Dubbed button disabled](assets/seg-dubbed-locked.svg)) and a saved
-    Dubbed view falls back to Releases; the picker itself is hidden in the
-    Dubbed view. With only **Batch scan all cards** on, the Dubbed view stays
-    available.
-*   **Queue**: picked shows are scanned in the order they were picked, using
-    the same batch size (`dubHomeBatchSize`) and delay (`dubBatchDelay`) as the
-    batch scan. A panel lists every show as *Queued*, *Checking episodes* or
-    its result (`4 of 6 dubbed` / `Sub only`); waiting cards show `QUEUED #n`
-    and the usual `SCANNING` chip while checked (![Queued marker](assets/pick-queued.svg)). **Cancel** stops after the
-    round in flight, keeps the finished badges and leaves the rest picked.
-    Shows with a remembered result resolve instantly.
-*   **Defaults and dependencies**: both options need **Scan homepage cards**.
-    While it is off they show as off and are locked; their saved values come
-    back when it is turned on again. With batch scan off (the default) nothing
-    is requested on page load; cards that already have a remembered result
-    still get their badge. With batch scan on, every visible card is scanned
-    automatically as before (and the choose button still lets you queue
-    extras).
+    In the popup **Dubbed view** hangs off **Poster grid**.
 
 ### Poster grid and Dubbed view
 
@@ -508,8 +444,8 @@ list is restored untouched.
     most recent releases, newest first. While it is selected the heading reads
     **Latest Dub Releases** (and **Latest Releases** on the Releases view). Each card links straight to that
     episode in the player, with a hover play disc. When the sub is ahead of the
-    dub, the card says so (`Sub is 2 ahead`). The first page of releases
-    is checked on opening; **Check more releases** adds one page at a time.
+    dub, the card says so (`Sub is 2 ahead`). The first 3 pages of releases
+    are checked on opening; **Check more releases** adds one page at a time.
     The footer shows pages checked, shows found, a thin progress line while
     scanning, and the same bottom-right status toast as every other scan.
 *   **Polite by design**: posters are only fetched for cards near the viewport
@@ -1077,8 +1013,7 @@ browser.
     4.  **Homepage exception:** steps 2 and 3 are skipped (`waitForLoad: false`,
         no settle) so the poster grid appears as soon as the DOM is ready. The
         DUB Detector's first automatic home scan (batch scan, when enabled)
-        instead waits **1,500 ms** (`SCAN_STARTUP_DELAY_MS`) to give the site's
-        own requests a head start.
+        starts immediately too.
 
 ### 2. shared request throttler (`RequestThrottler` in `throttler.js`)
 
@@ -1118,8 +1053,7 @@ popup never scrolls.
 | **Continue Watching** (`Continue`) | Max saved entries                  | `cwMaxEntries`               | **24**   | 5 – 100 (1)       | How many shows are kept in your Continue Watching list before the oldest is dropped.                                                           |
 | **Continue Watching** (`Continue`) | Cards before "Show More"           | `cwCardsPerPage`             | **6**    | 2 – 20 (1)        | How many cards are visible on the homepage before the list collapses behind `Show more`. The default of 6 fills one row of the default layout. |
 | **DUB Detector** (`DUB`)           | Cache duration (hours)             | `cacheTtlHours`              | **24**   | 1 – 168 (1)       | How long detected DUB/SUB results (`d2_`, `h3_`) and Smart Search AniList lookups (`ape_ss_`) stay cached before being re-checked.             |
-| **DUB Detector** (`DUB`)           | Delay between batches (ms)         | `dubBatchDelay`              | **2000** | 0 – 10000 (100)   | Pause inserted between scan batches/rounds so the site isn't hammered.                                                                         |
-| **DUB Detector** (`DUB`)           | Homepage scan batch size           | `dubHomeBatchSize`           | **2**    | 1 – 10 (1)        | How many homepage cards are checked for dubs at the same time.                                                                                 |
+| **DUB Detector** (`DUB`)           | Homepage scan batch size           | `dubHomeBatchSize`           | **3**    | 1 – 10 (1)        | How many homepage cards are checked for dubs at the same time.                                                                                 |
 | **Network Throttler** (`Network`)  | Min interval between requests (ms) | `throttleMinInterval`        | **120**  | 0 – 2000 (10)     | Minimum spacing enforced between outgoing requests to animepahe.                                                                               |
 | **Network Throttler** (`Network`)  | Jitter (ms)                        | `throttleJitter`             | **50**   | 0 – 1000 (10)     | Random `±` variation added on top of the minimum interval so requests don't go out at a robotic cadence.                                       |
 | **Network Throttler** (`Network`)  | Max concurrent requests            | `throttleMaxConcurrent`      | **6**    | 1 – 20 (1)        | How many requests to animepahe may be in flight at the same time.                                                                              |

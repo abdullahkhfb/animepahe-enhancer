@@ -51,6 +51,16 @@ function scheduleHide(pill, autohideMs) {
   }
 }
 
+/** Hides the status pill (e.g. when the feature that was using it is turned off). */
+export function hideStatus() {
+  clearTimeout(hideTimer);
+  const pill = document.getElementById(PILL_ID);
+  if (!pill) return;
+  pill.style.opacity = "0";
+  pill.style.pointerEvents = "";
+  parts = null;
+}
+
 export function showPill(text, autohideMs = 0, live = false) {
   const pill = getOrCreatePill();
   if (!live) clearTimeout(hideTimer);

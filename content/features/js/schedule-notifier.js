@@ -1,5 +1,6 @@
 import { keepMounted } from "../../helpers/persist.js";
 import { injectStylesheet } from "../../helpers/styles.js";
+import { Lifecycle } from "../../helpers/lifecycle.js";
 import { bellIcon } from "../../helpers/icons.js";
 import { showAction, showPill } from "../../helpers/pill.js";
 import { ensurePosterStore, peekPoster } from "../../helpers/browse-data.js";
@@ -63,6 +64,7 @@ export class EpisodeNotifier {
     this._panel = null;
     this._view = "feed";
     this._open = false;
+    this._life = new Lifecycle();
     this._onDocClick = (e) => {
       if (this._open && !this._wrap.contains(e.target) && !this._panel.contains(e.target)) this.close();
     };
@@ -88,18 +90,32 @@ export class EpisodeNotifier {
     injectStylesheet("ape-schedule-notify-styles", "content/features/css/schedule-notify.css");
     this._state = await loadNotify();
     await ensurePosterStore().catch(() => {});
-    keepMounted(() => this._mountBell());
+    if (this._life.disposed) return;
+    this._life.onDispose(keepMounted(() => this._mountBell()));
 
-    chrome.storage.onChanged.addListener((changes, area) => {
+    const onStorage = (changes, area) => {
       if (area === "local" && changes[NOTIFY_KEY]) this._apply(normalizeNotify(changes[NOTIFY_KEY].newValue));
-    });
-    document.addEventListener("visibilitychange", () => {
+    };
+    chrome.storage.onChanged.addListener(onStorage);
+    this._life.onDispose(() => chrome.storage.onChanged.removeListener(onStorage));
+    this._life.listen(document, "visibilitychange", () => {
       if (!document.hidden) this.check();
     });
-    setTimeout(() => this.check(), FIRST_CHECK_DELAY_MS);
-    setInterval(() => {
+    this._life.timeout(() => this.check(), FIRST_CHECK_DELAY_MS);
+    this._life.interval(() => {
       if (!document.hidden) this.check();
     }, POLL_MS);
+  }
+
+  /** Removes the bell and its panel and stops checking for new episodes. */
+  destroy() {
+    if (this._open) this.close();
+    this._life.dispose();
+    this._wrap?.remove();
+    this._panel?.remove();
+    for (const stale of document.querySelectorAll(".ape-nf-wrap, .ape-nf-panel")) stale.remove();
+    this._wrap = this._btn = this._badge = this._panel = null;
+    this._listeners.clear();
   }
 
   isFollowing(nt) {
@@ -132,13 +148,14 @@ export class EpisodeNotifier {
   }
 
   async check(force = false) {
+    if (this._life.disposed) return [];
     let fresh;
     try {
       fresh = await checkFollowed({ intervalMs: this.checkMs, force });
     } catch {
       return [];
     }
-    if (!fresh.length) return [];
+    if (!fresh.length || this._life.disposed) return [];
     this._apply(await loadNotify());
     this._toast(fresh);
     return fresh;
@@ -182,7 +199,7 @@ export class EpisodeNotifier {
   }
 
   _mountBell() {
-    if (this._wrap?.isConnected) return;
+    if (this._life.disposed || this._wrap?.isConnected) return;
     if (this._open) this.close();
     for (const stale of document.querySelectorAll(".ape-nf-wrap")) stale.remove(); // e.g. a copy carried over by the site
     const nav = document.querySelector(".navbar-nav");

@@ -1,5 +1,6 @@
 import { keepMounted } from "../../helpers/persist.js";
 import { injectStylesheet } from "../../helpers/styles.js";
+import { Lifecycle } from "../../helpers/lifecycle.js";
 import { svg } from "../../helpers/icons.js";
 import {
   GROUPS,
@@ -85,6 +86,9 @@ export class Browse {
     this._mounting = false;
     this._nav = null;
     this._animeItem = null;
+    this._boundAnime = null;
+    this._animeClick = null;
+    this._life = new Lifecycle();
   }
 
   get ttlMs() {
@@ -94,26 +98,48 @@ export class Browse {
 
   async init() {
     injectStylesheet("ape-browse-styles", "content/features/css/browse.css");
-    keepMounted(() => {
-      if (document.getElementById("ape-br-nav")) return;
-      this._addNavLink();
-      this._setNavActive(!!this._app);
-    });
-    window.addEventListener("hashchange", () => this._sync());
-    window.addEventListener("popstate", () => this._sync());
-    window.addEventListener("ape-route", () => this._sync());
+    this._life.onDispose(
+      keepMounted(() => {
+        if (document.getElementById("ape-br-nav")) return;
+        this._addNavLink();
+        this._setNavActive(!!this._app);
+      }),
+    );
+    this._life.listen(window, "hashchange", () => this._sync());
+    this._life.listen(window, "popstate", () => this._sync());
+    this._life.listen(window, "ape-route", () => this._sync());
     await this._sync();
-    setTimeout(() => gcBrowseCache(this.ttlMs).catch(() => {}), 5000);
+    this._life.timeout(() => gcBrowseCache(this.ttlMs).catch(() => {}), 5000);
+  }
+
+  /** Switches Browse off: the page, the menu tab and its listeners all go. */
+  destroy() {
+    this._life.dispose();
+    this._app?.unmount();
+    this._app = null;
+    this._setNavActive(false); // gives the site's own menu item its highlight back
+    this._nav?.remove();
+    document.getElementById("ape-br-nav")?.remove();
+    this._nav = null;
+    if (this._boundAnime) {
+      this._boundAnime.removeEventListener("click", this._animeClick);
+      delete this._boundAnime.dataset.apeBrBound;
+      delete this._boundAnime.dataset.apeBrWasActive;
+    }
+    this._boundAnime = null;
+    this._animeItem = null;
+    if (!isScheduleRoute()) releaseBoot();
   }
 
   async _sync() {
+    if (this._life.disposed) return;
     const want = isBrowseRoute();
     if (want && !this._app && !this._mounting) {
       this._mounting = true;
       const app = new BrowseApp(this.ttlMs);
       try {
         await app.mount();
-        if (isBrowseRoute()) this._app = app;
+        if (isBrowseRoute() && !this._life.disposed) this._app = app;
         else app.unmount();
       } catch (err) {
         console.error("[animepahe-enhancer] Browse failed to mount:", err);
@@ -209,12 +235,14 @@ export class Browse {
     });
     if (anime.dataset.apeBrBound) return void finish();
     anime.dataset.apeBrBound = "1";
-    anime.addEventListener("click", (e) => {
+    this._boundAnime = anime;
+    this._animeClick = (e) => {
       if (!this._app || !isIndexPath() || !plainClick(e)) return;
       e.preventDefault();
       history.pushState(null, "", `${location.pathname}${location.search}`);
       window.dispatchEvent(new Event("ape-route"));
-    });
+    };
+    anime.addEventListener("click", this._animeClick);
 
     finish();
   }

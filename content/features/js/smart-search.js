@@ -1,6 +1,7 @@
 import { injectStylesheet } from "../../helpers/styles.js";
 import { readCache, writeCache } from "../../helpers/cache.js";
 import { throttler } from "../../helpers/throttler.js";
+import { Lifecycle } from "../../helpers/lifecycle.js";
 
 const ANILIST_URL = "https://graphql.anilist.co";
 const CACHE_PFX = "ape_ss_";
@@ -272,6 +273,7 @@ export class SmartSearch {
     this._lastQuery = "";
     this._pendingResults = null;
     this._dropdownObserver = null;
+    this._life = new Lifecycle();
     this._minLen = settings.ssMinQueryLen ?? 2;
     this._debounceMs = settings.ssDebounceMs ?? 400;
     this._maxSynonyms = settings.ssMaxSynonyms ?? 3;
@@ -283,12 +285,26 @@ export class SmartSearch {
     this._attachInputListener();
   }
 
+  /** Stops listening and removes the extra rows it added to the search dropdown. */
+  destroy() {
+    this._life.dispose();
+    clearTimeout(this._debounceTimer);
+    this._dropdownObserver?.disconnect();
+    this._dropdownObserver = null;
+    this._pendingResults = null;
+    this._lastQuery = "";
+    document
+      .querySelectorAll("[data-ape-ss-extra], .ape-ss-dym")
+      .forEach((el) => el.remove());
+  }
+
   _attachInputListener() {
-    document.addEventListener(
+    this._life.listen(
+      document,
       "input",
       (e) => {
         const input = e.target;
-        if (!input.matches("input[name='q']")) return;
+        if (!(input instanceof Element) || !input.matches("input[name='q']")) return;
 
         const q = input.value.trim();
         clearTimeout(this._debounceTimer);
@@ -304,7 +320,7 @@ export class SmartSearch {
           return;
         }
 
-        this._debounceTimer = setTimeout(() => {
+        this._debounceTimer = this._life.timeout(() => {
           this._prefetch(q);
         }, this._debounceMs);
       },
@@ -313,6 +329,7 @@ export class SmartSearch {
   }
 
   _observeDropdown() {
+    if (this._life.disposed) return;
     const list = getDropdown();
     if (!list) return;
     const parent = list.parentElement || document.body;
@@ -320,6 +337,10 @@ export class SmartSearch {
     if (this._dropdownObserver) this._dropdownObserver.disconnect();
 
     this._dropdownObserver = new MutationObserver(() => {
+      if (this._life.disposed) {
+        this._dropdownObserver.disconnect();
+        return;
+      }
       const currentList = getDropdown();
       if (currentList && !currentList.querySelector("[data-ape-ss-extra]")) {
         this._dropdownObserver.disconnect();
@@ -345,7 +366,7 @@ export class SmartSearch {
     this._pendingResults = { nq, promise, data: null, originalQuery: query };
 
     promise.then((data) => {
-      if (this._pendingResults?.nq === nq) {
+      if (!this._life.disposed && this._pendingResults?.nq === nq) {
         this._pendingResults.data = data;
         this._waitForDropdown().then(() => {
           this._observeDropdown();
@@ -406,6 +427,7 @@ export class SmartSearch {
         }
       }
 
+      if (this._life.disposed) return result;
       await new Promise((resolve) => setTimeout(resolve, this._synonymDelay));
     }
 
@@ -418,7 +440,7 @@ export class SmartSearch {
 
   _tryInjectPending() {
     const pending = this._pendingResults;
-    if (!pending || !pending.data) return;
+    if (this._life.disposed || !pending || !pending.data) return;
 
     const currentNq = norm(getInput()?.value?.trim() ?? "");
     if (currentNq !== pending.nq) return;
@@ -430,13 +452,17 @@ export class SmartSearch {
     return new Promise((resolve) => {
       if (getDropdown()) return resolve();
       const t0 = Date.now();
-      const obs = new MutationObserver(() => {
-        if (getDropdown() || Date.now() - t0 > maxMs) {
-          obs.disconnect();
-          resolve();
-        }
-      });
-      obs.observe(document.body, { childList: true, subtree: true });
+      const obs = this._life.observe(
+        document.body,
+        { childList: true, subtree: true },
+        () => {
+          if (getDropdown() || Date.now() - t0 > maxMs) {
+            obs.disconnect();
+            resolve();
+          }
+        },
+      );
+      this._life.onDispose(resolve);
     });
   }
 }

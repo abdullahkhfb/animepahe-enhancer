@@ -2,7 +2,6 @@ import { h } from "./components/dom.js";
 import { Header } from "./components/layout/Header.js";
 import { Timeline } from "./components/layout/Timeline.js";
 import { Tabs } from "./components/layout/Tabs.js";
-import { Notice } from "./components/ui/Notice.js";
 import { FEATURES } from "./components/features/feature-config.js";
 import { initFeaturesTab } from "./scripts/features.js";
 import { initAdvancedTab } from "./scripts/advanced.js";
@@ -17,9 +16,7 @@ const TABS = [
 document.addEventListener("DOMContentLoaded", async () => {
   const app = document.querySelector(".app");
 
-  const notice = Notice("Reload page to apply");
   const timeline = Timeline(FEATURES);
-  timeline.append(notice);
   const panels = Object.fromEntries(
     TABS.map((t) => [
       t.id,
@@ -47,7 +44,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ...Object.values(panels),
   );
 
-  const ctx = { notifyReload: () => notice.show(), timeline };
+  const ctx = { timeline };
   await initFeaturesTab({ panel: panels.features, ...ctx });
   await initAdvancedTab({ panel: panels.advanced, ...ctx });
   initLinksTab({ panel: panels.links });

@@ -1,5 +1,6 @@
 import { keepMounted } from "../../helpers/persist.js";
 import { injectStylesheet } from "../../helpers/styles.js";
+import { Lifecycle } from "../../helpers/lifecycle.js";
 import { svg, checkIcon, bellIcon } from "../../helpers/icons.js";
 import { EpisodeNotifier } from "./schedule-notifier.js";
 import {
@@ -84,6 +85,9 @@ export class Schedule {
     this._nav = null;
     this._animeItem = null;
     this._notifier = null;
+    this._boundAnime = null;
+    this._animeClick = null;
+    this._life = new Lifecycle();
   }
 
   get ttlMs() {
@@ -93,33 +97,63 @@ export class Schedule {
 
   async init() {
     injectStylesheet("ape-schedule-styles", "content/features/css/schedule.css");
-    keepMounted(() => {
-      if (document.getElementById("ape-sc-nav")) return;
-      this._addNavLink();
-      this._setNavActive(!!this._app);
-    });
+    this._life.onDispose(
+      keepMounted(() => {
+        if (document.getElementById("ape-sc-nav")) return;
+        this._addNavLink();
+        this._setNavActive(!!this._app);
+      }),
+    );
     try {
       const notifier = new EpisodeNotifier(this._settings);
-      await notifier.init();
       this._notifier = notifier;
+      await notifier.init();
     } catch (err) {
       console.error("[animepahe-enhancer] Schedule notifications failed to start:", err);
+      this._notifier?.destroy();
+      this._notifier = null;
     }
-    window.addEventListener("hashchange", () => this._sync());
-    window.addEventListener("popstate", () => this._sync());
-    window.addEventListener("ape-route", () => this._sync());
+    if (this._life.disposed) return;
+    this._life.listen(window, "hashchange", () => this._sync());
+    this._life.listen(window, "popstate", () => this._sync());
+    this._life.listen(window, "ape-route", () => this._sync());
     await this._sync();
-    setTimeout(() => gcScheduleCache(Math.max(this.ttlMs, 24 * 3_600_000)).catch(() => {}), 5000);
+    this._life.timeout(
+      () => gcScheduleCache(Math.max(this.ttlMs, 24 * 3_600_000)).catch(() => {}),
+      5000,
+    );
+  }
+
+  /** Switches Schedule off: the page, the menu tab, the bell and their listeners all go. */
+  destroy() {
+    this._life.dispose();
+    this._app?.unmount();
+    this._app = null;
+    this._notifier?.destroy();
+    this._notifier = null;
+    this._setNavActive(false); // gives the site's own menu item its highlight back
+    this._nav?.remove();
+    document.getElementById("ape-sc-nav")?.remove();
+    this._nav = null;
+    if (this._boundAnime) {
+      this._boundAnime.removeEventListener("click", this._animeClick);
+      delete this._boundAnime.dataset.apeScBound;
+      delete this._boundAnime.dataset.apeScWasActive;
+    }
+    this._boundAnime = null;
+    this._animeItem = null;
+    releaseBoot();
   }
 
   async _sync() {
+    if (this._life.disposed) return;
     const want = isScheduleRoute();
     if (want && !this._app && !this._mounting) {
       this._mounting = true;
       const app = new ScheduleApp(this.ttlMs, this._notifier);
       try {
         await app.mount();
-        if (isScheduleRoute()) this._app = app;
+        if (isScheduleRoute() && !this._life.disposed) this._app = app;
         else app.unmount();
       } catch (err) {
         console.error("[animepahe-enhancer] Schedule failed to mount:", err);
@@ -216,12 +250,14 @@ export class Schedule {
     };
     if (anime.dataset.apeScBound) return void finish();
     anime.dataset.apeScBound = "1";
-    anime.addEventListener("click", (e) => {
+    this._boundAnime = anime;
+    this._animeClick = (e) => {
       if (!this._app || !isIndexPath() || !plainClick(e)) return;
       e.preventDefault();
       history.pushState(null, "", `${location.pathname}${location.search}`);
       window.dispatchEvent(new Event("ape-route"));
-    });
+    };
+    anime.addEventListener("click", this._animeClick);
 
     // Browse inserts its own tab straight after "anime", so this one always ends up after it.
     finish();

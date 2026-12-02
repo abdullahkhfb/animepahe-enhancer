@@ -1,8 +1,10 @@
+import { readEpisodeNumber } from "../../helpers/ep-number.js";
 import { PAGE, getPageType } from "../../helpers/router.js";
 import { CW_MAX_ENTRIES, KEYS } from "../../helpers/storage.js";
 import { injectStylesheet } from "../../helpers/styles.js";
 import { throttler } from "../../helpers/throttler.js";
 import { playIcon, closeIcon } from "../../helpers/icons.js";
+import { Lifecycle } from "../../helpers/lifecycle.js";
 
 const MSG = {
   REQUEST_TIME: "AP_CW_REQUEST_TIME",
@@ -24,6 +26,7 @@ export class ContinueWatching {
     this._cardsPerPage = settings.cwCardsPerPage ?? 6;
     this._maxEntries = settings.cwMaxEntries ?? CW_MAX_ENTRIES;
     this._classic = settings.cwClassicLayout === true;
+    this._life = new Lifecycle();
   }
 
   async init(initialPageType) {
@@ -34,43 +37,35 @@ export class ContinueWatching {
     this._handleRoute();
 
     let currentUrl = location.href;
-    new MutationObserver(() => {
+    this._life.observe(document.body, { childList: true, subtree: true }, () => {
       if (location.href !== currentUrl) {
         currentUrl = location.href;
         this._handleRoute();
       }
-    }).observe(document.body, { childList: true, subtree: true });
+    });
 
     this._listenForIframe();
     this._startHarvesting();
-    this._listenForLayoutChange();
     const flushNow = () => this._flush();
-    window.addEventListener("pagehide", flushNow);
-    document.addEventListener("visibilitychange", () => {
+    this._life.listen(window, "pagehide", flushNow);
+    this._life.listen(document, "visibilitychange", () => {
       if (document.visibilityState === "hidden") flushNow();
     });
   }
 
-  _listenForLayoutChange() {
-    chrome.storage?.onChanged?.addListener((changes, area) => {
-      if (area !== "local" || !changes[KEYS.SETTINGS]) return;
-      const value = changes[KEYS.SETTINGS].newValue;
-      const nextClassic = value?.cwClassicLayout === true;
-      const section = document.getElementById(SECTION_ID);
-
-      if (nextClassic === this._classic) return;
-      this._classic = nextClassic;
-      if (!section) return;
-      section.classList.toggle("ape-cw-classic", nextClassic);
-      section.querySelectorAll(".ape-cw-card").forEach((card) => {
-        const img = card.querySelector(".ape-cw-thumb");
-        if (img && card._apeEntry) {
-          img.style.display = "";
-          img.src = this._imgUrl(card._apeEntry);
-        }
-      });
-      this._applyMatch?.();
-    });
+  /**
+   * Stops tracking and removes the homepage section. When the feature is being
+   * switched off the unsaved progress is dropped; when it is only restarting
+   * with new settings it is saved first.
+   */
+  async destroy({ disabling = false } = {}) {
+    if (!disabling) await this._flush();
+    this._life.dispose();
+    clearTimeout(this._flushTimer);
+    clearTimeout(this._snapSaveTimer);
+    this._flushTimer = null;
+    this._pending = null;
+    document.getElementById(SECTION_ID)?.remove();
   }
 
   async _snaps() {
@@ -88,16 +83,14 @@ export class ContinueWatching {
       this._harvestSnapshots();
     };
     const schedule = () => {
-      if (!timer) timer = setTimeout(run, HARVEST_DEBOUNCE_MS);
+      if (!timer) timer = this._life.timeout(run, HARVEST_DEBOUNCE_MS);
     };
     schedule();
-    new MutationObserver(schedule).observe(document.body, {
-      childList: true,
-      subtree: true,
-    });
+    this._life.observe(document.body, { childList: true, subtree: true }, schedule);
   }
 
   async _harvestSnapshots() {
+    if (this._life.disposed) return;
     const found = [];
     for (const a of document.querySelectorAll('a[href*="/play/"]')) {
       if (a.closest(`#${SECTION_ID}`)) continue;
@@ -121,6 +114,7 @@ export class ContinueWatching {
     if (!found.length) return;
 
     const map = await this._snaps();
+    if (this._life.disposed) return;
     let changed = false;
     for (const [ep, url] of found) {
       if (map[ep] === url) continue;
@@ -135,13 +129,14 @@ export class ContinueWatching {
       delete map[k];
     }
     clearTimeout(this._snapSaveTimer);
-    this._snapSaveTimer = setTimeout(
+    this._snapSaveTimer = this._life.timeout(
       () => this._storage.set(KEYS.CW_SNAPSHOTS, map),
       SNAP_SAVE_DEBOUNCE_MS,
     );
   }
 
   async _handleRoute() {
+    if (this._life.disposed) return;
     const pageType = getPageType();
     if (pageType === PAGE.HOME) {
       await this._renderSection();
@@ -156,17 +151,20 @@ export class ContinueWatching {
     }
 
     let fired = false;
-    const obs = new MutationObserver(() => {
-      const found = document.querySelector(selector);
-      if (found) {
-        fired = true;
-        obs.disconnect();
-        cb(found);
-      }
-    });
-    obs.observe(document.documentElement, { childList: true, subtree: true });
+    const obs = this._life.observe(
+      document.documentElement,
+      { childList: true, subtree: true },
+      () => {
+        const found = document.querySelector(selector);
+        if (found) {
+          fired = true;
+          obs.disconnect();
+          cb(found);
+        }
+      },
+    );
 
-    setTimeout(() => {
+    this._life.timeout(() => {
       obs.disconnect();
       if (!fired && fallbackSelector) {
         const fallback = document.querySelector(fallbackSelector);
@@ -177,12 +175,12 @@ export class ContinueWatching {
 
   async _renderSection() {
     const list = await this._storage.getCwList();
-    if (!list.length) return;
+    if (this._life.disposed || !list.length) return;
 
     this._waitForElement(
       '#latest-release, .latest-release, [class*="latest"]',
       (target) => {
-        if (document.getElementById(SECTION_ID)) return;
+        if (this._life.disposed || document.getElementById(SECTION_ID)) return;
         const section = this._buildSection(list);
         target.parentNode.insertBefore(section, target);
         this._matchSite(section, target);
@@ -248,7 +246,16 @@ export class ContinueWatching {
         row = cards.filter(({ r }) => Math.abs(r.top - firstTop) < 4);
         left = row[0].r.left;
         right = Math.max(...row.map(({ r }) => r.right));
-      } else {
+      }
+
+      // The poster grid is as wide as the site's own list was. Use it for the
+      // width whenever it is showing, so a short card row (the Dubbed view with
+      // one or two shows) can't shrink Continue Watching to that row's width.
+      const pgRect = document.getElementById("ape-pg-root")?.getBoundingClientRect();
+      if (pgRect && pgRect.width > 0) {
+        left = pgRect.left;
+        right = pgRect.right;
+      } else if (!cards.length) {
         const anchor = heading || target;
         const ar = anchor.getBoundingClientRect();
         const tr = target.getBoundingClientRect();
@@ -273,32 +280,31 @@ export class ContinueWatching {
 
     this._applyMatch = apply;
     requestAnimationFrame(apply);
-    window.addEventListener("load", apply, { once: true });
-    window.addEventListener("resize", apply);
+    this._life.listen(window, "load", apply, { once: true });
+    this._life.listen(window, "resize", apply);
 
     let pending = false;
     const schedule = () => {
-      if (pending) return;
+      if (pending || this._life.disposed) return;
       pending = true;
       requestAnimationFrame(() => {
         pending = false;
         apply();
       });
     };
-    new MutationObserver(schedule).observe(target, {
-      childList: true,
-      subtree: true,
-    });
+    this._life.observe(target, { childList: true, subtree: true }, schedule);
     if (document.fonts?.ready) document.fonts.ready.then(schedule);
     if (typeof ResizeObserver === "function") {
       let lastWidth = 0;
-      new ResizeObserver(() => {
+      const ro = new ResizeObserver(() => {
         const w = target.getBoundingClientRect().width;
         if (w !== lastWidth) {
           lastWidth = w;
           apply();
         }
-      }).observe(target);
+      });
+      ro.observe(target);
+      this._life.onDispose(() => ro.disconnect());
     }
   }
 
@@ -397,6 +403,11 @@ export class ContinueWatching {
       if (!confirmBox.contains(e.target) && e.target !== clearBtn)
         closeConfirm();
     };
+
+    this._life.onDispose(() => {
+      document.removeEventListener("click", outside, true);
+      document.removeEventListener("keydown", onKey, true);
+    });
 
     clearBtn.addEventListener("click", (e) => {
       e.preventDefault();
@@ -577,35 +588,7 @@ export class ContinueWatching {
       ? linkEl.textContent.trim()
       : document.title || "Unknown Anime";
 
-    let epNumber = "?";
-    const titleMatch = document.title.match(
-      /[Ee]p(?:isode)?\s*(\d+(?:\.\d+)?)/,
-    );
-    if (titleMatch) {
-      epNumber = titleMatch[1];
-    }
-    if (epNumber === "?") {
-      const epTitleEl =
-        document.querySelector(".dropdown-menu .dropdown-item.active") ||
-        document.querySelector(".episode-title") ||
-        document.querySelector(".theatre-info .episode") ||
-        document.querySelector(".theatre-info [class*=\'ep\']") ||
-        document.querySelector(".theatre-episodes .active") ||
-        document.querySelector(".episode-list .active");
-
-      if (epTitleEl) {
-        const epMatch = epTitleEl.textContent.match(/(\d+(?:\.\d+)?)/);
-        if (epMatch) epNumber = epMatch[1];
-      }
-    }
-    if (epNumber === "?") {
-      const heading = h1 ? h1.textContent.trim() : "";
-      const afterName = heading
-        .slice(animeTitle.length)
-        .replace(/^[\s\-–—:]+/, "");
-      const epMatch = afterName.match(/(\d+(?:\.\d+)?)/);
-      if (epMatch) epNumber = epMatch[1];
-    }
+    const epNumber = readEpisodeNumber(animeTitle, h1 ? h1.textContent.trim() : "");
     const POSTER_SELECTORS = [
       ".anime-poster img",
       ".anime-poster",
@@ -645,7 +628,8 @@ export class ContinueWatching {
   }
 
   _listenForIframe() {
-    window.addEventListener("message", async (event) => {
+    this._life.listen(window, "message", async (event) => {
+      if (this._life.disposed) return;
       if (
         event.data?.type !== MSG.REQUEST_TIME &&
         event.data?.type !== MSG.UPDATE_TIME
@@ -690,7 +674,7 @@ export class ContinueWatching {
       return this._flush();
     }
     if (!this._flushTimer) {
-      this._flushTimer = setTimeout(
+      this._flushTimer = this._life.timeout(
         () => this._flush(),
         FLUSH_MS - (now - last.at),
       );
@@ -738,6 +722,7 @@ export class ContinueWatching {
 
   async _resolveThumbnails(list) {
     const snaps = await this._snaps();
+    if (this._life.disposed) return;
     let updated = false;
     const missing = [];
 

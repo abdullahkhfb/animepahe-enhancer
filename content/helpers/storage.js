@@ -25,24 +25,6 @@ export const FEATURE_SUBOPTIONS = {
       compact: true,
     },
     {
-      key: "dubHomePickerEnabled",
-      label: "Choose cards to scan",
-      note: "Pick homepage shows and scan them as a queue.",
-      default: true,
-      child: true,
-      compact: true,
-      requires: ["dubHomeScanEnabled"],
-    },
-    {
-      key: "dubHomeBatchEnabled",
-      label: "Batch scan all cards",
-      note: "Scan every visible card automatically.",
-      default: false,
-      child: true,
-      compact: true,
-      requires: ["dubHomeScanEnabled"],
-    },
-    {
       key: "dubPosterGridEnabled",
       label: "Poster grid",
       note: "Latest Releases as poster cards.",
@@ -121,22 +103,13 @@ export const ADVANCED_SETTINGS_SCHEMA = [
         default: 24,
       },
       {
-        key: "dubBatchDelay",
-        label: "Delay between batches (ms)",
-        desc: "Pause inserted between scan batches/rounds so the site isn't hammered.",
-        min: 0,
-        max: 10000,
-        step: 100,
-        default: 2000,
-      },
-      {
         key: "dubHomeBatchSize",
         label: "Homepage scan batch size",
         desc: "How many homepage cards are checked for dubs at the same time.",
         min: 1,
         max: 10,
         step: 1,
-        default: 2,
+        default: 3,
       },
     ],
   },
@@ -376,6 +349,15 @@ export const DEFAULT_SETTINGS = {
   ...ADVANCED_DEFAULTS,
 };
 
+/** Merges saved settings over the defaults. */
+export function resolveSettings(saved) {
+  const merged = { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
+  // Settings of the removed "Choose cards to scan" / "Batch scan all cards".
+  delete merged.dubHomePickerEnabled;
+  delete merged.dubHomeBatchEnabled;
+  return merged;
+}
+
 export const storage = {
   async get(key) {
     return (await chrome.storage.local.get(key))[key];
@@ -402,8 +384,7 @@ export const storage = {
   },
 
   async getSettings() {
-    const saved = await this.get(KEYS.SETTINGS);
-    return { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
+    return resolveSettings(await this.get(KEYS.SETTINGS));
   },
 
   async setSettings(patch) {

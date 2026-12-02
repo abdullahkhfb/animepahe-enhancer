@@ -52,7 +52,6 @@ Every store wants 1280 × 800 images. The ready-sized copies live in
 | `sc8_1280x800.png`      | Schedule by day                                            |
 | `sc9_1280x800.png`      | Schedule with the new-episode bell open                    |
 | `sc10_1280x800.png`     | Home page in the Dubbed view (Latest Dub Releases)         |
-| `sc12_1280x800.png`     | The popup with the DUB Detector sub-options expanded       |
 
 Use up to five (Chrome Web Store, Edge) or as many as the store accepts
 (Firefox). Make a new one by scaling the full-size screenshot onto a black

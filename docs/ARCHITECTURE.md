@@ -33,7 +33,7 @@
 │   │   │                          #   kept in separate css/ and js/ folders
 │   │   ├── 📁 js/
 │   │   │   ├── 📄 continue-watching.js  # Continue Watching — home shelf, snapshot harvester, player bridge
-│   │   │   ├── 📄 dub-detector.js       # DUB Detector — badges, summary bar, gallop+binary search, cache
+│   │   │   ├── 📄 dub-detector.js       # DUB Detector — badges, summary bar, listed audio, cache
 │   │   │   ├── 📄 smart-search.js       # Smart Search — AniList alt-title lookup + dropdown injection
 │   │   │   ├── 📄 intro-skip.js         # Intro/Outro Skip — timestamp lookup + range orchestration
 │   │   │   ├── 📄 binge-watch.js        # Binge Watch — auto-loads embed + auto-plays next episode
@@ -88,7 +88,7 @@
 │   │   │   ├── 📄 MalSyncLogo.js  #   Real MalSync logo (icons/malsync.svg)
 │   │   │   ├── 📄 svg.js          #   SVG helpers (line-icon frame, path/circle)
 │   │   │   └── 📄 index.js        #   Single import point for all icons
-│   │   ├── 📁 ui/                 #   Toggle, Button, StatChip, Stepper, Notice
+│   │   ├── 📁 ui/                 #   Toggle, Button, StatChip, Stepper
 │   │   ├── 📁 layout/             #   Header, Timeline (status strip), Tabs
 │   │   ├── 📁 features/           #   FeatureRow + feature-config.js (name, icon, weight)
 │   │   ├── 📁 advanced/           #   SettingRow, GroupChips
@@ -100,7 +100,7 @@
 │   │   └── 📄 links.js            #   Links tab
 │   ├── 📁 styles/                 # Design tokens + one stylesheet per concern
 │   │   ├── 🎨 tokens.css          #   Fonts, colour tokens, reset, base
-│   │   ├── 🎨 components.css      #   Toggle, buttons, stepper, notice
+│   │   ├── 🎨 components.css      #   Toggle, buttons, stepper
 │   │   ├── 🎨 layout.css          #   Header, timeline strip, tabs, panels
 │   │   ├── 🎨 features.css
 │   │   ├── 🎨 advanced.css
@@ -254,16 +254,14 @@ sequenceDiagram
 | `AP_IS_READY`        | iframe → parent | —                                                                | Iframe signals it is ready to receive skip ranges                           |
 | `AP_BW_ENDED`        | iframe → parent | —                                                                | Fired on every `<video>` `ended` event; `binge-watch.js` handles navigation |
 
-### DUB Detector — gallop-then-binary-search
+### DUB Detector — listed audio
 
-Dubbed episodes on animepahe occupy a **contiguous leading block** (episodes 1,
-2, 3 … K are dubbed; K+1 … N are sub-only). After checking the first and last
-episodes concurrently, `_findBoundaryConcurrent()` gallops backward from the
-newest episode in doubling strides (`1, 2, 4, 8…`) one request at a time to
-bracket the cutoff, then binary-searches within that bracket one request at a
-time. This takes **O(log n)** API calls without firing parallel probe bursts.
+Episode-list and homepage scans read the show's release list
+(`/api?m=release`, every page), where each episode carries an `audio` field.
+`_loadShowAudio()` collects the sessions the list marks as English dubs, so a
+show costs one request per page of the list and no per-episode probes.
 
-Detection for a single episode uses two methods tried in sequence:
+The player page checks a single episode with two methods tried in sequence:
 
 ```mermaid
 flowchart TD
@@ -450,8 +448,24 @@ It provides:
       async init(pageType) {
         /* ... */
       }
+      destroy({ disabling }) {
+        /* undo everything init() added: listeners, observers, timers, DOM */
+      }
+      // optional: return true if a settings change was applied in place
+      applySettings(nextSettings, changedKeys) {}
     }
     ```
+
+    Settings apply **without a page reload**: `content/main.js` watches
+    `chrome.storage.onChanged` and, when a feature is switched off, calls
+    `destroy()`; when one of its settings changes it calls `applySettings()`
+    (if the class has it and returns `true`) or else `destroy()` followed by a
+    fresh `new MyFeature(...).init()`. So `destroy()` must leave nothing
+    behind. The `Lifecycle` helper (`content/helpers/lifecycle.js`) does the
+    bookkeeping: register listeners, observers and timers through
+    `this._life.listen / observe / timeout / interval` and `destroy()` is a
+    single `this._life.dispose()` (it also ignores anything registered after
+    that, so a late `await` cannot leave a listener behind).
 
 2.  If it needs any styling, give it its own
     `content/features/css/my-feature.css` and inject it from `init()` using the
@@ -493,9 +507,11 @@ It provides:
     const FEATURES = [
       // ...existing entries...
       {
+        id: "mf",
         module: "content/features/js/my-feature.js",
         export: "MyFeature",
-        enabled: settings.myFeatureEnabled,
+        enabledKey: "myFeatureEnabled",
+        keys: [/* every other setting it reads, so a change restarts it */],
       },
     ];
     ```
@@ -570,15 +586,6 @@ export const FEATURE_SUBOPTIONS = {
       label: "Scan homepage cards",
       note: "Also checks homepage cards for dub status, not just episode lists. Off = fewer requests.",
       default: true,
-    },
-    {
-      key: "dubHomeBatchEnabled",
-      label: "Batch scan all cards",
-      note: "Scan every visible card automatically.",
-      default: false,
-      child: true,
-      compact: true, // single line (the note becomes a tooltip) so the popup never scrolls
-      requires: ["dubHomeScanEnabled"],
     },
     {
       key: "dubDubbedViewEnabled",
