@@ -166,16 +166,17 @@ function getDropdown() {
   return document.querySelector(".search-results, .search-results ul");
 }
 
+// Mirrors the markup of the site's own search results
+// (li > a > .result-thumbnail + .result-metadata > .result-title/.result-status)
+// so the site's stylesheet styles these rows exactly like its native ones.
 function buildRow(item, originalQuery) {
-  let posterEl;
+  const thumb = document.createElement("div");
+  thumb.className = "result-thumbnail";
   if (item.poster) {
-    posterEl = document.createElement("img");
-    posterEl.src = item.poster;
-    posterEl.alt = item.title ?? "";
-    posterEl.className = "ape-ss-poster";
-  } else {
-    posterEl = document.createElement("div");
-    posterEl.className = "ape-ss-poster ape-ss-poster-empty";
+    const img = document.createElement("img");
+    img.src = item.poster;
+    img.alt = item.title ?? "";
+    thumb.appendChild(img);
   }
 
   const meta = [
@@ -187,32 +188,30 @@ function buildRow(item, originalQuery) {
     .filter(Boolean)
     .join(" - ");
 
-  const row = document.createElement("li");
-  row.dataset.apeSSExtra = "1";
-  row.dataset.apeSession = item.session ?? "";
-  row.className = "ape-ss-row";
-
-  const link = document.createElement("a");
-  link.href = `/anime/${item.session ?? ""}`;
-  link.className = "ape-ss-link";
-
-  const textWrap = document.createElement("div");
-  textWrap.className = "ape-ss-text";
-
-  const titleEl = document.createElement("strong");
-  titleEl.className = "ape-ss-title";
+  const titleEl = document.createElement("div");
+  titleEl.className = "result-title";
   titleEl.textContent = item.title ?? "";
 
-  const metaEl = document.createElement("small");
-  metaEl.className = "ape-ss-meta";
-  metaEl.textContent = meta;
+  const statusEl = document.createElement("div");
+  statusEl.className = "result-status";
+  statusEl.textContent = meta;
 
-  const matchEl = document.createElement("span");
+  const matchEl = document.createElement("div");
   matchEl.className = "ape-ss-match";
   matchEl.textContent = `also matching "${originalQuery}"`;
 
-  textWrap.append(titleEl, metaEl, matchEl);
-  link.append(posterEl, textWrap);
+  const metadata = document.createElement("div");
+  metadata.className = "result-metadata";
+  metadata.append(titleEl, statusEl, matchEl);
+
+  const link = document.createElement("a");
+  link.href = `/anime/${item.session ?? ""}`;
+  link.title = item.title ?? "";
+  link.append(thumb, metadata);
+
+  const row = document.createElement("li");
+  row.dataset.apeSSExtra = "1";
+  row.dataset.apeSession = item.session ?? "";
   row.appendChild(link);
 
   return row;

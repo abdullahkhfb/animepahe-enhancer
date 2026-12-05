@@ -341,7 +341,6 @@ clean.
 
 *   **Status Toast — Scanning** (`showStatus` in `pill.js`)
     *   Visual / icon: ![Progress ring](assets/progress-ring.svg)
-        `Scanning dubs 67%`
     *   CSS class: `.ape-pill-ring`
     *   Description: Bottom-right status toast with a conic-gradient pink
         progress ring (`#ff4d94`) and live percentage (`Scanning dubs`,
@@ -350,14 +349,14 @@ clean.
         after episode cards have loaded.
 
 *   **Status Toast — Complete** (`showStatus` in `pill.js`)
-    *   Visual / icon: ![Check](assets/check.svg) `6 episodes dubbed`
+    *   Visual / icon: ![Check](assets/check.svg)
     *   CSS class: `.ape-pill-ok`
     *   Description: Pink circle (`#d5015b`) with white SVG `checkIcon`
         shown when dubs are found (`N episode(s) dubbed`, `Dub available`,
         `Home scan complete`).
 
 *   **Status Toast — Sub Only / Paused** (`showStatus` in `pill.js`)
-    *   Visual / icon: ![Grey dot](assets/neutral-dot.svg) `No dub found`
+    *   Visual / icon: ![Grey dot](assets/neutral-dot.svg)
     *   CSS class: `.ape-pill-dot`
     *   Description: Neutral grey dot (`#6b6e78`) shown when a scan finds no
         dubs (`No dub found`, `Sub only`) or pauses on a rate limit
@@ -366,7 +365,13 @@ clean.
 ### Detection
 
 **Episode-list and homepage scans** read the show's release list
-(`/api?m=release`, every page). Each episode carries an `audio` field and
+(`/api?m=release`, every page). On the anime's own page, page 1 is always taken
+from the browser cache copy of the request the site itself just made (found via
+the page's resource timings, read with `cache: "only-if-cached"`), so the
+extension sends no first-page request of its own; only pages 2 and up are
+fetched, using the site's URL with the page number swapped. Fetching every page
+through `RequestThrottler` is only the fallback when that cached copy is not
+available. Each episode carries an `audio` field and
 animepahe lists a dub as its own entry whose episodes are `eng`
 (`_loadShowAudio()`). The scan badges every episode card from that list and
 renders `X of Y dubbed` for the whole show, not just the visible page. A title
@@ -481,11 +486,12 @@ titles and injects matching shows directly into the native search dropdown.
 *   **Injected Result Row**
     *   Visual / style: ![Injected search row](assets/ss-extra-row.svg)
     *   CSS / selector: `li[data-ape-ss-extra="1"]`
-    *   Description: Appended below animepahe's native results with a **3 px
-        pink left accent border** (`border-left: 3px solid #d92558`), `40×40px`
-        circular poster thumbnail, bold title, grey metadata
-        (`Type - N Eps - Season - Year`), and pink italic `also matching "…"`
-        subtitle.
+    *   Description: Appended below animepahe's native results using the
+        site's own markup and classes (`a > .result-thumbnail` +
+        `.result-metadata > .result-title` / `.result-status`), so the site's
+        stylesheet styles it exactly like a native row. The status line holds
+        `Type - N Eps - Season - Year`; the only extension styling is the pink
+        italic `also matching "…"` line (`.ape-ss-match`).
 
 ### Search and relevance pipeline
 

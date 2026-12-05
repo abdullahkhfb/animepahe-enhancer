@@ -36,25 +36,24 @@ When you watch an episode on animepahe:
         episode listings, with a single release-API lookup per home-page visit
         if an episode still wasn't seen yet, or the anime poster as a final
         fallback)
-    *   A glowing pink progress bar (![Progress bar](assets/cw-prog-bar.svg))
-        along the bottom edge showing how far through the episode you are
-    *   The anime title in the bottom-left and the episode badge
-        (![EP 6](assets/cw-ep-badge.svg)) in the bottom-right
+    *   ![Progress bar](assets/cw-prog-bar.svg) along the bottom edge showing how
+        far through the episode you are
+    *   The anime title in the bottom-left and ![EP 6](assets/cw-ep-badge.svg) in
+        the bottom-right
     *   On hover or keyboard focus (the remove button is always visible in the
-        default style): a centered pink circular **play button**
-        (![Play](assets/play.svg)), a top-left **time-remaining badge**
-        (![14 min left](assets/cw-time-left.svg), or `Almost done` when under 60
-        seconds remain), and a top-right **remove button**
-        (![Remove](assets/close.svg), always visible on touch devices)
+        default style): a centered ![Play](assets/play.svg), a top-left
+        ![14 min left](assets/cw-time-left.svg) (or `Almost done` when under 60
+        seconds remain), and a top-right ![Remove](assets/close.svg) (always
+        visible on touch devices)
 1.  Click any card to jump directly back to that episode; the video player will
     automatically seek to your saved timestamp.
-1.  Click the top-right **Remove** button (![Remove](assets/close.svg)) on a card to remove that series from your
-    list.
-1.  Use **Show more / Show less** (![Show more](assets/cw-btn-more.svg)) in the
-    shelf header (next to the pink entry count pill ![6](assets/cw-count.svg))
+1.  Click the top-right ![Remove](assets/close.svg) on a card to remove that
+    series from your list.
+1.  Use ![Show more](assets/cw-btn-more.svg) in the
+    shelf header (next to the entry count ![6](assets/cw-count.svg))
     when you have more than 6 entries (configurable in Advanced Settings). 6
     entries fill exactly one row of the default style.
-1.  Click **Clear all** (![Clear all](assets/cw-btn-clear.svg)) in the shelf
+1.  Click ![Clear all](assets/cw-btn-clear.svg) in the shelf
     header to open the inline confirmation dialog
     (`Clear all N episodes from Continue Watching?`), or use **Clear list**
     inside the Continue Watching row in the popup.
@@ -68,19 +67,18 @@ finish):
 **Anime episode list page (`/anime/{session}`):**
 
 *   Once episode cards appear on the page, they are badged from the show's release list, and the
-    summary counts the whole show.
-*   Dubbed episodes receive a solid brand-pink **DUB** badge
-    (![DUB](assets/badge-dub.svg)) with a microphone icon in the top-right
-    corner of their card; sub-only episodes receive a dark frosted-glass **SUB
-    ONLY** badge (![• SUB ONLY](assets/badge-sub-only.svg)) with a grey dot.
+    summary counts the whole show. The first page of that list is the one the
+    site already fetched (read from the browser cache), so the extension only
+    requests any further pages.
+*   Dubbed episodes get ![DUB](assets/badge-dub.svg) in the top-right
+    corner of their card; sub-only episodes get
+    ![• SUB ONLY](assets/badge-sub-only.svg).
 *   Next to the page's `Episodes (N)` heading, an inline summary
-    (![6 of 9 dubbed](assets/badge-dub-summary.svg)) shows the total dubbed
-    count (`6 of 9 dubbed`) alongside a segmented pink/grey progress bar.
-*   A rich status toast in the bottom-right corner displays a pink progress ring
-    (![Progress ring](assets/progress-ring.svg)) and live percentage while
-    scanning (`Scanning dubs 67%`), resolving to a pink checkmark badge
-    (![Check](assets/check.svg) `6 episodes dubbed`) or a grey dot
-    (![Grey dot](assets/neutral-dot.svg) `No dub found`). If rate-limited, it
+    ![6 of 9 dubbed](assets/badge-dub-summary.svg) shows the whole show's
+    dubbed count with a segmented progress bar.
+*   A rich status toast in the bottom-right corner shows ![Progress ring](assets/progress-ring.svg) with a live percentage
+    while scanning, resolving to ![Check](assets/check.svg) when dubs are found
+    or ![Grey dot](assets/neutral-dot.svg) when there are none. If rate-limited, it
     shows `Dub scan paused (rate limited)` without applying false `SUB ONLY`
     badges and retries after 90 seconds.
 *   The scan re-runs automatically when the episode list is paginated or updated
@@ -90,8 +88,8 @@ finish):
 
 *   Checks the active episode on load while showing `Checking dub` in the
     bottom-right status toast.
-*   Appends an inline pink **DUB** badge (![DUB](assets/badge-dub.svg)) or dark
-    glass **SUB ONLY** badge (![• SUB ONLY](assets/badge-sub-only.svg)) directly
+*   Appends an inline ![DUB](assets/badge-dub.svg) or
+    ![• SUB ONLY](assets/badge-sub-only.svg) directly
     next to the episode's `<h1>` heading, and updates the toast to
     `Dub available` or `Sub only`.
 
@@ -108,13 +106,11 @@ finish):
     inside the DUB Detector row in the popup.
 *   Homepage cards are batch scanned automatically; each card gets its badge as
     its lookup finishes.
-*   While a card is being checked on a cache miss, it shows a temporary dark
-    glass **SCANNING** spinner badge (![◌ SCANNING](assets/badge-scanning.svg)).
-*   Cards with dubbed episodes receive a pink badge
-    (![6/10](assets/badge-dub-home.svg)) showing the microphone icon,
-    `dubbed/total` count (e.g., `6/10`), and a visual coverage meter bar.
-    Sub-only series receive the dark glass **SUB ONLY** badge
-    (![• SUB ONLY](assets/badge-sub-only.svg)).
+*   While a card is being checked on a cache miss, it shows a temporary
+    ![◌ SCANNING](assets/badge-scanning.svg) spinner badge.
+*   Cards with dubbed episodes get ![6/10](assets/badge-dub-home.svg)
+    (`dubbed/total` with a coverage meter). Sub-only series get
+    ![• SUB ONLY](assets/badge-sub-only.svg).
 *   Scanning is batched (3 cards at a time by default) to avoid rate-limiting,
     automatically skipping the inter-batch delay when results are cached or have
     no dub.
@@ -140,13 +136,13 @@ Smart Search activates automatically while you type in the animepahe search bar
     shared throttler with priority ahead of background DUB scans and caching
     animepahe search responses in memory for 5 minutes. If you keep typing,
     stale synonym lookups are aborted automatically.
-1.  Matching extra results (![Extra search row](assets/ss-extra-row.svg)) are
-    appended below the native results with a 3 px pink left border, circular
-    poster thumbnail, metadata line (`Type - N Eps - Season - Year`), and a pink
-    italic _also matching "…"_ label.
+1.  Matching extra results ![Extra search row](assets/ss-extra-row.svg) are
+    appended below the native results using the site's own result styling
+    (same thumbnail, title and status lines as native rows), plus a pink italic
+    _also matching "…"_ label.
 1.  If animepahe's native search returns **0 results** and AniList finds a
-    likely match, Smart Search inserts a clickable **Did you mean?** banner
-    (![Did you mean?](assets/ss-dym-badge.svg)) at the top of the dropdown —
+    likely match, Smart Search inserts a clickable
+    ![Did you mean?](assets/ss-dym-badge.svg) banner at the top of the dropdown —
     click it to search for that title immediately.
 1.  Click any result row (native or injected) to navigate to that anime's page
     as normal.
@@ -170,9 +166,8 @@ The Intro / Outro Skip feature activates automatically on the player page
 1.  If timestamps are found, a result pill appears (`Skip data ready`, with
     `Intro and outro`, `Intro` or `Outro` as detail) and the skip ranges are
     sent to the Kwik player iframe.
-1.  In **manual mode** (default): A dark glass **Skip Intro** or **Skip Outro**
-    button (![Skip Intro](assets/badge-skip-intro.svg)) (4px corners, bold
-    label, turning brand pink on hover) appears overlaid in the bottom-right
+1.  In **manual mode** (default): A ![Skip Intro](assets/badge-skip-intro.svg)
+    (or Skip Outro) button (turning brand pink on hover) appears overlaid in the bottom-right
     corner of the video (in both normal and fullscreen playback) when playback
     enters an intro or outro range. Click it to jump past the segment. The
     button auto-hides after **8 seconds** by default (configurable) and
@@ -184,10 +179,9 @@ The Intro / Outro Skip feature activates automatically on the player page
     want to.
 1.  **Progress bar highlights** (on by default, toggleable via **Highlight on
     progress bar** on the Intro / Outro Skip card): Rounded segments are drawn
-    directly inside the Kwik player's scrubber — **blue**
-    (![Blue](assets/scrubber-intro.svg)) for intros, **amber**
-    (![Amber](assets/scrubber-outro.svg)) for outros, and **violet**
-    (![Violet](assets/scrubber-recap.svg)) for recaps. The bar and segments
+    directly inside the Kwik player's scrubber — ![Blue](assets/scrubber-intro.svg) for intros,
+    ![Amber](assets/scrubber-outro.svg) for outros, and
+    ![Violet](assets/scrubber-recap.svg) for recaps. The bar and segments
     thicken when you hover it, and hovering a segment shows its label and time
     range (for example `Intro 0:25 to 1:55`).
 1.  If the title or episode cannot be matched to timestamp data, nothing is
@@ -221,8 +215,8 @@ own — turn it on from its row in the popup's Features tab.
     shows `Finding next episode` and looks up the next episode via animepahe's
     own release listing (walking across paginated release pages if needed).
 1.  A countdown pill
-    (![Next episode in 5s with a Cancel action](assets/pill-bw-countdown.svg))
-    with a pink ring appears in the bottom-right corner. Press **Cancel** any
+    ![Next episode in 5s with a Cancel action](assets/pill-bw-countdown.svg)
+    appears in the bottom-right corner. Press **Cancel** any
     time before the timer finishes to stay on the current episode
     (`Binge Watch cancelled`).
 1.  If you don't cancel, the browser navigates to the next episode automatically
@@ -245,7 +239,7 @@ tab.
     appears in the bottom-right corner (`Getting link`, with the option label
     such as `SubsPlease · 1080p`).
 3.  A new tab opens directly on the `kwik.cx/f/…` page right next to your
-    episode tab (![Opened kwik](assets/pill-sw-opened.svg)) — no 5-second
+    episode tab ![Opened kwik](assets/pill-sw-opened.svg) — no 5-second
     `pahe.win` wait. Click Kwik's **Download** button there to save the file as
     usual.
 4.  If the extension can't find the Kwik link (or the request times out after 15

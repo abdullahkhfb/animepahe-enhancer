@@ -1,62 +1,6 @@
-/* Smart Search rows injected into the site's search dropdown */
-
-:root .search-results .ape-ss-row {
-  border-left: 3px solid #d5015b;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-:root .search-results .ape-ss-link {
-  align-items: center;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  display: flex;
-  gap: 12px;
-  padding: 8px 12px;
-  text-decoration: none;
-}
-
-:root .search-results .ape-ss-poster {
-  border-radius: 50%;
-  display: block;
-  flex-shrink: 0;
-  height: 40px;
-  margin: 0;
-  object-fit: cover;
-  padding: 0;
-  width: 40px;
-}
-
-:root .search-results .ape-ss-poster-empty {
-  background: #151518;
-}
-
-.ape-ss-text {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  line-height: 1.3;
-  overflow: hidden;
-}
-
-:root .search-results .ape-ss-title {
-  color: #f1f1f1;
-  display: block;
-  font-size: 13px;
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:root .search-results .ape-ss-meta {
-  color: #a3a3a3;
-  display: block;
-  font-size: 11px;
-  margin-top: 2px;
-}
+/* Smart Search rows reuse the site's own result classes (.result-thumbnail,
+   .result-metadata, .result-title, .result-status); only the extra
+   "also matching" line and the did-you-mean row are styled here. */
 
 :root .search-results .ape-ss-match {
   color: #ff5c9d;

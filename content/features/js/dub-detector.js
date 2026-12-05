@@ -435,6 +435,30 @@ export class DubDetector {
       Array.isArray(d?.data) ? d.data : Object.values(d?.data || {});
 
     const promise = (async () => {
+      // On the anime's own page the site has just fetched page 1 itself, so
+      // that cached response is always used instead of asking again. Only the
+      // remaining pages (if the show has more than one) are fetched, in the
+      // same sort order as the site's request. The plain fetch of every page
+      // below is only the fallback for when no cached copy is available.
+      const site = await this._readSiteRelease(animeSession);
+      if (site) {
+        const siteEps = toEps(site.data);
+        if (siteEps.length) {
+          const lastPage = Number(site.data.last_page) || 1;
+          const rest = [];
+          for (let n = 2; n <= lastPage; n++) {
+            rest.push(
+              this._apiFetch(
+                site.url.replace(/([?&]page=)\d+/, `$1${n}`),
+                true,
+              ).then(toEps),
+            );
+          }
+          for (const more of await Promise.all(rest)) siteEps.push(...more);
+          return this._summarizeShowAudio(site.data, siteEps);
+        }
+      }
+
       let first;
       try {
         first = await this._apiFetch(listUrl(1), true);
@@ -454,13 +478,7 @@ export class DubDetector {
       }
       for (const more of await Promise.all(rest)) eps.push(...more);
 
-      const dubbed = new Set();
-      for (const e of eps) {
-        if (this._itemDubbed(e)) dubbed.add(e.session || e.anime_session || "");
-      }
-      const total =
-        (typeof first.total === "number" ? first.total : 0) || eps.length;
-      return { dubbed, dubs: dubbed.size, total };
+      return this._summarizeShowAudio(first, eps);
     })();
 
     this._showAudio.set(animeSession, promise);
@@ -470,6 +488,88 @@ export class DubDetector {
       () => this._showAudio.delete(animeSession),
     );
     return promise;
+  }
+
+  /** Which listed episodes are dubbed: `{ dubbed: Set<session>, dubs, total }`. */
+  _summarizeShowAudio(firstPage, eps) {
+    const dubbed = new Set();
+    for (const e of eps) {
+      if (this._itemDubbed(e)) dubbed.add(e.session || e.anime_session || "");
+    }
+    const total =
+      (typeof firstPage.total === "number" ? firstPage.total : 0) || eps.length;
+    return { dubbed, dubs: dubbed.size, total };
+  }
+
+  /**
+   * The URL of the release-list request the site itself made for this anime's
+   * first page, read from the page's resource timings (an entry only appears
+   * once that request has finished, so its response is already cached). Waits
+   * briefly if the site hasn't finished yet. Resolves null if it never shows.
+   */
+  _findSiteReleaseUrl(animeSession, waitMs = 2000) {
+    const id = `id=${animeSession}`;
+    const isMatch = (e) =>
+      e.name.includes("m=release") &&
+      e.name.includes(id) &&
+      /[?&]page=1(?:&|$)/.test(e.name);
+
+    const existing = performance.getEntriesByType("resource").find(isMatch);
+    if (existing) return Promise.resolve(existing.name);
+    if (typeof PerformanceObserver !== "function") return Promise.resolve(null);
+
+    return new Promise((resolve) => {
+      let done = false;
+      let observer = null;
+      const finish = (url) => {
+        if (done) return;
+        done = true;
+        observer?.disconnect();
+        clearTimeout(timer);
+        resolve(url);
+      };
+      const timer = setTimeout(() => finish(null), waitMs);
+      try {
+        observer = new PerformanceObserver((list) => {
+          const hit = list.getEntries().find(isMatch);
+          if (hit) finish(hit.name);
+        });
+        observer.observe({ type: "resource", buffered: true });
+      } catch {
+        finish(null);
+      }
+    });
+  }
+
+  /**
+   * The release list's first page (`{ data, url }`), taken from the browser cache copy of the
+   * request the site made when the anime page opened. Makes no network request
+   * of its own (`only-if-cached`). Resolves null when this isn't the anime's
+   * own page, the site's request wasn't seen, or nothing usable is cached, so
+   * the caller falls back to fetching the list itself.
+   */
+  async _readSiteRelease(animeSession) {
+    try {
+      if (getPageType() !== PAGE.EPISODE_LIST) return null;
+      if (getPageSessions()?.animeSession !== animeSession) return null;
+
+      const url = await this._findSiteReleaseUrl(animeSession);
+      if (!url) return null;
+
+      const res = await fetch(url, {
+        cache: "only-if-cached",
+        mode: "same-origin",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) return null;
+      if (!(res.headers.get("content-type") ?? "").includes("json")) return null;
+
+      const data = await res.json();
+      return data && typeof data === "object" ? { data, url } : null;
+    } catch {
+      return null;
+    }
   }
 
   async _initPlayer() {

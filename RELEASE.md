@@ -13,25 +13,26 @@ just the human-readable "what changed and why."
 
 ## Contents
 
-*   [How to write a release entry](#how-to-write-a-release-entry)
-*   [Keeping this file manageable](#keeping-this-file-manageable)
-*   [Unreleased](#unreleased)
-*   [v0.3.1.25 — 2026-12-02 - Dub Detector Overhaul](#v03125--2026-12-02---dub-detector-overhaul)
-*   [v0.3.1.24 — 2026-12-02](#v03124--2026-12-02)
-*   [v0.3.1.23 — 2026-12-01](#v03123--2026-12-01)
-*   [v0.3.1.22 — 2026-11-23](#v03122--2026-11-23)
-*   [v0.3.1.21 — 2026-11-18](#v03121--2026-11-18)
-*   [v0.3.1.20 — 2026-11-13](#v03120--2026-11-13)
-*   [v0.3.1.19 — 2026-11-04](#v03119--2026-11-04)
-*   [v0.3.1.18 — 2026-11-01](#v03118--2026-11-01)
-*   [v0.3.1.17 — 2026-10-21](#v03117--2026-10-21)
-*   [v0.3.1.16 — 2026-10-21](#v03116--2026-10-21)
-*   [v0.3.1.5 — 2026-10-13](#v0315--2026-10-13)
-*   [v0.3.1.2 — 2026-09-13](#v0312--2026-09-13)
-*   [v0.3.1.1 — 2026-09-05](#v0311--2026-09-05)
-*   [v0.3.1.0 — 2026-08-03](#v0310--2026-08-03)
-*   [v0.3.0.0 — 2026-08-02](#v0300--2026-08-02)
-*   [v0.2.0.1 — 2026-07-20](#v0201--2026-07-20)
+- [How to write a release entry](#how-to-write-a-release-entry)
+- [Keeping this file manageable](#keeping-this-file-manageable)
+- [Unreleased](#unreleased)
+- [v0.3.1.26 — 2026-12-05 - Cached Release Request](#v03126--2026-12-05---cached-release-request)
+- [v0.3.1.25 — 2026-12-02 - Dub Detector Overhaul](#v03125--2026-12-02---dub-detector-overhaul)
+- [v0.3.1.24 — 2026-12-02](#v03124--2026-12-02)
+- [v0.3.1.23 — 2026-12-01](#v03123--2026-12-01)
+- [v0.3.1.22 — 2026-11-23](#v03122--2026-11-23)
+- [v0.3.1.21 — 2026-11-18](#v03121--2026-11-18)
+- [v0.3.1.20 — 2026-11-13](#v03120--2026-11-13)
+- [v0.3.1.19 — 2026-11-04](#v03119--2026-11-04)
+- [v0.3.1.18 — 2026-11-01](#v03118--2026-11-01)
+- [v0.3.1.17 — 2026-10-21](#v03117--2026-10-21)
+- [v0.3.1.16 — 2026-10-21](#v03116--2026-10-21)
+- [v0.3.1.5 — 2026-10-13](#v0315--2026-10-13)
+- [v0.3.1.2 — 2026-09-13](#v0312--2026-09-13)
+- [v0.3.1.1 — 2026-09-05](#v0311--2026-09-05)
+- [v0.3.1.0 — 2026-08-03](#v0310--2026-08-03)
+- [v0.3.0.0 — 2026-08-02](#v0300--2026-08-02)
+- [v0.2.0.1 — 2026-07-20](#v0201--2026-07-20)
 
 ## How to write a release entry
 
@@ -84,12 +85,27 @@ the template above, that's a lot of releases — but if it ever gets close:
 
 ### Changed
 
-- **Screenshots**: the home page, episode list, player and Continue Watching
-  screenshots (`sc1` to `sc4`) are refreshed with their 1280 × 800 store copies. The popup
-  screenshot (`sc5`) now shows the DUB Detector row expanded, with its Scan
-  homepage cards, Poster grid and Dubbed view options and the DUB group in the
-  Advanced tab, instead of Continue Watching. It matches v0.3.1.25.
-- The README version badge and screenshot descriptions match the current build.
+## v0.3.1.26 — 2026-12-05 - Cached Release Request
+
+The Dub Detector makes one request fewer on every anime page.
+
+### Changed
+
+- **Dub Detector reuses the site's own request**: on an anime page the
+  first page of the release list is read from the browser cache copy of the
+  request animepahe already made when the page opened, so the extension no
+  longer asks for it again. A one-page show needs no request of its own; a
+  longer show fetches only its remaining pages, in the same sort order. The
+  previous behaviour (fetching every page itself) now only runs as a fallback
+  when no cached copy can be read.
+- **Smart Search rows look native**: extra results now use the site's own
+  search-result classes instead of custom styling, so they match
+  animepahe's own rows. Only the "also matching" line and the Did you mean
+  banner keep extension styling.
+
+[Full changelog][full-changelog-v26]
+
+[full-changelog-v26]: https://github.com/abdullahkhfb/animepahe-enhancer/compare/v0.3.1.25...v0.3.1.26
 
 ## v0.3.1.25 — 2026-12-02 - Dub Detector Overhaul
 

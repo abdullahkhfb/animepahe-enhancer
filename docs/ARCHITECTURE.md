@@ -259,7 +259,10 @@ sequenceDiagram
 Episode-list and homepage scans read the show's release list
 (`/api?m=release`, every page), where each episode carries an `audio` field.
 `_loadShowAudio()` collects the sessions the list marks as English dubs, so a
-show costs one request per page of the list and no per-episode probes.
+show costs one request per page of the list and no per-episode probes. On the
+anime's own page, page 1 comes from the browser cache copy of the site's own
+request (`_readSiteRelease()`, `only-if-cached`), so only the remaining pages
+are fetched; fetching every page is the fallback when no cached copy exists.
 
 The player page checks a single episode with two methods tried in sequence:
 

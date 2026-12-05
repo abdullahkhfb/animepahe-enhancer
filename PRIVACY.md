@@ -41,7 +41,9 @@ read or store those credentials.
   the Document Object Model (DOM) of the active webpage locally to apply its
   interface enhancements. DUB detection requests go to the animepahe origin
   itself through a built-in rate limiter (`RequestThrottler`) and use the
-  browser's normal site credentials.
+  browser's normal site credentials. On an anime page, the first page of the
+  episode list is read from the browser's cached copy of the request the site
+  already made, so no extra request is sent for it.
 - **Smart Search — Alternative Title Lookups (`ape_ss_`):** When Smart Search
   is enabled, the text you type as a search query is sent to the
   [AniList GraphQL API](https://anilist.co) (`graphql.anilist.co`) after a
