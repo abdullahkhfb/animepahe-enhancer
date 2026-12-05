@@ -101,6 +101,8 @@ finish):
     under the heading **Latest Dub Releases**; click a poster to start watching
     it directly. It checks 3 pages of releases when you open it, and **Check
     more releases** at the bottom adds one more page at a time.
+*   The Releases view opens on the same page as animepahe. If you were on page 6
+    and reload, the poster grid shows page 6 too, not page 1.
 
 *   Enabled by default and toggleable via the **Scan homepage cards** sub-option
     inside the DUB Detector row in the popup.
@@ -136,7 +138,7 @@ Smart Search activates automatically while you type in the animepahe search bar
     shared throttler with priority ahead of background DUB scans and caching
     animepahe search responses in memory for 5 minutes. If you keep typing,
     stale synonym lookups are aborted automatically.
-1.  Matching extra results ![Extra search row](assets/ss-extra-row.svg) are
+1.  Matching extra results are
     appended below the native results using the site's own result styling
     (same thumbnail, title and status lines as native rows), plus a pink italic
     _also matching "…"_ label.

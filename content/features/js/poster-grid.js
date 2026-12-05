@@ -25,6 +25,7 @@ import {
 } from "../../helpers/cache.js";
 import { KEYS } from "../../helpers/storage.js";
 import { throttler } from "../../helpers/throttler.js";
+import { readSiteResponse } from "../../helpers/site-cache.js";
 import { injectStylesheet } from "../../helpers/styles.js";
 import { showStatus } from "../../helpers/pill.js";
 import { Lifecycle } from "../../helpers/lifecycle.js";
@@ -37,6 +38,8 @@ const HIDE_ATTR = "data-ape-pg-hide";
 const POOL_PAGES = 3;
 const SKELETON_COUNT = 12;
 const PLACEHOLDER_TONES = 6;
+// The site's own request for a page of the airing list.
+const AIRING_RE = /\/api\?m=airing&page=(\d+)(?:&|$)/;
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -140,6 +143,9 @@ export class PosterGrid {
     this._segBtns = {};
 
     this._view = "releases";
+    // The page of the airing list being shown (null until it is known), so a
+    // re-mount keeps it and the first load follows the site's own page.
+    this._page = null;
     this._gen = 0;
     this._failed = false;
     this._loadedOnce = false;
@@ -234,7 +240,8 @@ export class PosterGrid {
       this._dubBody.setAttribute("data-ape-pg-dubbed", "");
       root.append(this._buildHead(), this._relBody, this._dubBody);
       this._setView(this._view, { persist: false });
-      void this._load(1);
+      // null: open on whichever page the site itself is showing.
+      void this._load(this._page);
     }
     this._hideOriginals(root);
   }
@@ -443,7 +450,7 @@ export class PosterGrid {
       b.disabled = disabled || on;
       if (!b.disabled) {
         b.addEventListener("click", () => {
-          void this._load(target);
+          void this._load(target, label);
           this._root.scrollIntoView({ block: "start" });
         });
       }
@@ -458,7 +465,109 @@ export class PosterGrid {
     return bar;
   }
 
-  async _load(page) {
+  /**
+   * Clicks the matching control of the site's own (hidden) pager so the site
+   * itself requests that page. The pager is `ul.pagination > li.page-item`
+   * (first, previous, current, next, last), so the control is found by its
+   * position around the `.active` item, with the pager symbol (« ‹ › ») as a
+   * fallback. Returns `null` when no usable control exists, otherwise
+   * `{ handled }`: whether the site's own script took the click over (so it is
+   * sending the request). A click the site doesn't handle is cancelled so it
+   * can't navigate the page away.
+   */
+  _clickSitePager(label) {
+    for (const ul of document.querySelectorAll("ul.pagination, .pagination")) {
+      if (this._root?.contains(ul)) continue;
+      const items = [...ul.querySelectorAll(":scope > li.page-item, :scope > li")];
+      const active = items.find((li) => li.classList.contains("active"));
+      let item = null;
+      if (label === "«") item = items[0];
+      else if (label === "»") item = items[items.length - 1];
+      else if (active && label === "‹") item = active.previousElementSibling;
+      else if (active && label === "›") item = active.nextElementSibling;
+      if (!item || item === active) {
+        item = items.find((li) => (li.textContent || "").trim() === label) ?? null;
+      }
+      if (!item || item.classList.contains("disabled")) continue;
+
+      const ctl = item.querySelector("a, button") || item;
+      if (ctl.disabled || ctl.getAttribute("aria-disabled") === "true") continue;
+
+      let handled = false;
+      const probe = (e) => {
+        handled = e.defaultPrevented;
+        if (!handled) e.preventDefault();
+      };
+      document.addEventListener("click", probe, { once: true });
+      ctl.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true, view: window }),
+      );
+      document.removeEventListener("click", probe);
+      return { handled };
+    }
+    return null;
+  }
+
+  /**
+   * One page of the airing list. Without a pager click, page 1 is taken from
+   * the browser cache copy of the request the site made when the home page
+   * opened. When the user pages through the list (`via` is the pager symbol),
+   * the site's own pager is clicked so the site sends the request, and that
+   * response is read from the cache as soon as it lands: the extension does not
+   * request the page itself. If the site's pager or its request can't be found,
+   * or nothing usable is cached, the page goes through the throttler as before.
+   */
+  async _fetchAiring(page, via = null) {
+    const pageRe = new RegExp(`/api\\?m=airing&page=${page}(?:&|$)`);
+    if (via) {
+      const since = performance.now();
+      const click = this._clickSitePager(via);
+      if (click) {
+        // A click the site's script took over is a request on its way; one it
+        // ignored gets only a short grace period before we fetch ourselves.
+        const site = await readSiteResponse((e) => pageRe.test(e.name), {
+          sinceMs: since,
+          waitMs: click.handled ? 3000 : 800,
+        });
+        if (site && Array.isArray(site.data.data)) return site.data;
+      }
+    } else if (page === 1) {
+      const site = await readSiteResponse((e) => pageRe.test(e.name));
+      if (site && Array.isArray(site.data.data)) return site.data;
+    }
+    return throttler.fetch(`/api?m=airing&page=${page}`, true);
+  }
+
+  /**
+   * Works out which page of the airing list the site itself opened on. The
+   * site remembers the page across reloads and requests it on its own, so we
+   * follow that request instead of assuming page 1. Falls back to the site's
+   * (hidden) pager, then to page 1.
+   * @return {Promise<{ page: number, data: ?object }>}
+   */
+  async _detectSitePage() {
+    const anyAiring = (e) => AIRING_RE.test(e.name);
+    const site = await readSiteResponse(anyAiring);
+    if (site && Array.isArray(site.data.data)) {
+      const fromUrl = Number(AIRING_RE.exec(site.url)?.[1]);
+      const page = Number(site.data.current_page) || fromUrl || 1;
+      return { page, data: site.data };
+    }
+
+    // The response couldn't be read back, but the request still names the page.
+    const first = performance.getEntriesByType("resource").find(anyAiring);
+    const fromEntry = Number(first && AIRING_RE.exec(first.name)?.[1]);
+    if (fromEntry) return { page: fromEntry, data: null };
+
+    for (const ul of document.querySelectorAll("ul.pagination, .pagination")) {
+      if (this._root?.contains(ul)) continue;
+      const n = parseInt(ul.querySelector(".active")?.textContent ?? "", 10);
+      if (n > 0) return { page: n, data: null };
+    }
+    return { page: 1, data: null };
+  }
+
+  async _load(page, via = null) {
     const gen = ++this._gen;
 
     // Keep the old page in place (dimmed) so the layout does not jump.
@@ -472,7 +581,13 @@ export class PosterGrid {
     }
 
     try {
-      const json = await throttler.fetch(`/api?m=airing&page=${page}`, true);
+      let json = null;
+      if (page == null) {
+        const found = await this._detectSitePage();
+        page = found.page;
+        json = found.data;
+      }
+      json ??= await this._fetchAiring(page, via);
       await hydrateCache();
       if (gen !== this._gen) return;
       if (!json || !Array.isArray(json.data)) {
@@ -484,6 +599,7 @@ export class PosterGrid {
         grid,
         this._buildPager(json.current_page || page, json.last_page || 1),
       );
+      this._page = json.current_page || page;
       this._loadedOnce = true;
     } catch (err) {
       if (gen !== this._gen) return;
@@ -495,7 +611,7 @@ export class PosterGrid {
       existing?.classList.remove("is-busy");
       const retry = el("button", "ape-pg-btn", "Try again");
       retry.type = "button";
-      retry.addEventListener("click", () => void this._load(page));
+      retry.addEventListener("click", () => void this._load(page ?? this._page));
       const msg = el("div", "ape-pg-msg", "Couldn't load that page. ");
       msg.appendChild(retry);
       this._relBody.querySelector(".ape-pg-msg")?.remove();
@@ -548,7 +664,7 @@ export class PosterGrid {
       for (let i = 0; i < n && pool.pages < pool.last; i++) {
         if (this._life.disposed) return;
         const page = pool.pages + 1;
-        const json = await throttler.fetch(`/api?m=airing&page=${page}`, true);
+        const json = await this._fetchAiring(page);
         if (this._life.disposed) return;
         if (!json || !Array.isArray(json.data)) {
           throw new Error("Unexpected API response");

@@ -179,22 +179,50 @@ function buildRow(item, originalQuery) {
     thumb.appendChild(img);
   }
 
-  const meta = [
-    item.type,
-    item.episodes ? `${item.episodes} Eps` : "",
-    item.season,
-    item.year,
-  ]
-    .filter(Boolean)
-    .join(" - ");
+  // Same line the site's own rows show: "★ 4.1 · TV · 25 Eps · Spring 2016".
+  const statusEl = document.createElement("div");
+  statusEl.className = "result-status";
+  const score = Number(item.score);
+  if (Number.isFinite(score) && score > 0) {
+    const star = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    star.setAttribute("viewBox", "0 0 24 24");
+    star.setAttribute("width", "14");
+    star.setAttribute("height", "14");
+    star.setAttribute("class", "ape-ss-star");
+    star.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute(
+      "d",
+      "M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z",
+    );
+    star.appendChild(path);
+    const scoreEl = document.createElement("strong");
+    scoreEl.textContent = score.toFixed(1);
+    statusEl.append(star, " ", scoreEl);
+  }
+  const parts = [
+    item.type ? { text: item.type, bold: true } : null,
+    item.episodes
+      ? { text: `${item.episodes} ${Number(item.episodes) === 1 ? "Ep" : "Eps"}` }
+      : null,
+    item.season || item.year
+      ? { text: [item.season, item.year].filter(Boolean).join(" ") }
+      : null,
+  ].filter(Boolean);
+  for (const part of parts) {
+    if (statusEl.childNodes.length) statusEl.append(" \u00b7 ");
+    if (part.bold) {
+      const strong = document.createElement("strong");
+      strong.textContent = part.text;
+      statusEl.appendChild(strong);
+    } else {
+      statusEl.append(part.text);
+    }
+  }
 
   const titleEl = document.createElement("div");
   titleEl.className = "result-title";
   titleEl.textContent = item.title ?? "";
-
-  const statusEl = document.createElement("div");
-  statusEl.className = "result-status";
-  statusEl.textContent = meta;
 
   const matchEl = document.createElement("div");
   matchEl.className = "ape-ss-match";

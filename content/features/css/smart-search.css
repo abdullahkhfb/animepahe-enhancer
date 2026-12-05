@@ -11,6 +11,28 @@
   margin-top: 2px;
 }
 
+/* Match the site's rows: gold star, square-cropped poster */
+
+:root .search-results li[data-ape-ss-extra] .result-thumbnail {
+  flex-shrink: 0;
+  height: 75px;
+  overflow: hidden;
+  width: 75px;
+}
+
+:root .search-results li[data-ape-ss-extra] .result-thumbnail img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+:root .search-results li[data-ape-ss-extra] .ape-ss-star {
+  fill: #f5b50a;
+  margin-top: -2px;
+  vertical-align: middle;
+}
+
 /* Did-you-mean row */
 
 .ape-ss-dym {

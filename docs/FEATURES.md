@@ -435,6 +435,29 @@ caching and request pacing all come from the detector, so the grid and the
 badges can never disagree. If the release feed can't be loaded, the site's own
 list is restored untouched.
 
+The grid opens on the page the site itself is showing. animepahe remembers
+which page of Latest Releases you were on and requests it again when the home
+page reloads, so after a reload on page 6 the site asks for
+`/api?m=airing&page=6`. `_detectSitePage()` follows that request instead of
+assuming page 1: it takes the page from the site's own response, then from the
+URL of its request, then from the active item of the site's (hidden) pager, and
+only then falls back to page 1. The grid also remembers the page it is showing,
+so if the site re-renders and the grid is mounted again it stays on that page.
+
+That page of the feed (`/api?m=airing&page=N`) is read from the browser cache
+copy of the request the site made itself when the home page opened
+(`helpers/site-cache.js`, `only-if-cached`), so the grid sends no request of its
+own for it. The cached copy is only used while it is fresh (15 seconds, the
+response's `max-age`); if it can't be read, the page named by the site's request
+is fetched through the throttler. When you page through Latest Releases, the grid clicks the
+matching control of the site's own (hidden) pager (`ul.pagination > li.page-item`,
+found by position around the active item) so the site sends the request
+itself, then reads that response from the cache the moment it lands; the
+extension does not request the page. If the site's pager or request can't be
+found, or nothing is cached, the page goes through the throttler as before. The
+Dubbed view always starts from page 1 of the feed, whichever page the Releases
+view is on, and its extra pages still use the throttler.
+
 *   **Releases view**: one 2:3 poster card per release with the title and
     episode number over the art. The detector's usual badges sit on top
     (![6/10](assets/badge-dub-home.svg) with the coverage meter, or `SUB ONLY`, plus the `SCANNING`
@@ -484,13 +507,13 @@ titles and injects matching shows directly into the native search dropdown.
         replaces the search input value and triggers a new search.
 
 *   **Injected Result Row**
-    *   Visual / style: ![Injected search row](assets/ss-extra-row.svg)
     *   CSS / selector: `li[data-ape-ss-extra="1"]`
     *   Description: Appended below animepahe's native results using the
         site's own markup and classes (`a > .result-thumbnail` +
         `.result-metadata > .result-title` / `.result-status`), so the site's
-        stylesheet styles it exactly like a native row. The status line holds
-        `Type - N Eps - Season - Year`; the only extension styling is the pink
+        stylesheet styles it exactly like a native row. The status line reads
+        `★ score · Type · N Eps · Season Year` like the native rows, with the
+        poster square-cropped to 75×75 px; the only extension styling is the pink
         italic `also matching "…"` line (`.ape-ss-match`).
 
 ### Search and relevance pipeline

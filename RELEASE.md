@@ -13,26 +13,27 @@ just the human-readable "what changed and why."
 
 ## Contents
 
-- [How to write a release entry](#how-to-write-a-release-entry)
-- [Keeping this file manageable](#keeping-this-file-manageable)
-- [Unreleased](#unreleased)
-- [v0.3.1.26 — 2026-12-05 - Cached Release Request](#v03126--2026-12-05---cached-release-request)
-- [v0.3.1.25 — 2026-12-02 - Dub Detector Overhaul](#v03125--2026-12-02---dub-detector-overhaul)
-- [v0.3.1.24 — 2026-12-02](#v03124--2026-12-02)
-- [v0.3.1.23 — 2026-12-01](#v03123--2026-12-01)
-- [v0.3.1.22 — 2026-11-23](#v03122--2026-11-23)
-- [v0.3.1.21 — 2026-11-18](#v03121--2026-11-18)
-- [v0.3.1.20 — 2026-11-13](#v03120--2026-11-13)
-- [v0.3.1.19 — 2026-11-04](#v03119--2026-11-04)
-- [v0.3.1.18 — 2026-11-01](#v03118--2026-11-01)
-- [v0.3.1.17 — 2026-10-21](#v03117--2026-10-21)
-- [v0.3.1.16 — 2026-10-21](#v03116--2026-10-21)
-- [v0.3.1.5 — 2026-10-13](#v0315--2026-10-13)
-- [v0.3.1.2 — 2026-09-13](#v0312--2026-09-13)
-- [v0.3.1.1 — 2026-09-05](#v0311--2026-09-05)
-- [v0.3.1.0 — 2026-08-03](#v0310--2026-08-03)
-- [v0.3.0.0 — 2026-08-02](#v0300--2026-08-02)
-- [v0.2.0.1 — 2026-07-20](#v0201--2026-07-20)
+*   [How to write a release entry](#how-to-write-a-release-entry)
+*   [Keeping this file manageable](#keeping-this-file-manageable)
+*   [Unreleased](#unreleased)
+*   [v0.3.1.27 — 2026-12-05 - Cached Home Feed and Page Fix](#v03127--2026-12-05---cached-home-feed-and-page-fix)
+*   [v0.3.1.26 — 2026-12-05 - Cached Release Request](#v03126--2026-12-05---cached-release-request)
+*   [v0.3.1.25 — 2026-12-02 - Dub Detector Overhaul](#v03125--2026-12-02---dub-detector-overhaul)
+*   [v0.3.1.24 — 2026-12-02](#v03124--2026-12-02)
+*   [v0.3.1.23 — 2026-12-01](#v03123--2026-12-01)
+*   [v0.3.1.22 — 2026-11-23](#v03122--2026-11-23)
+*   [v0.3.1.21 — 2026-11-18](#v03121--2026-11-18)
+*   [v0.3.1.20 — 2026-11-13](#v03120--2026-11-13)
+*   [v0.3.1.19 — 2026-11-04](#v03119--2026-11-04)
+*   [v0.3.1.18 — 2026-11-01](#v03118--2026-11-01)
+*   [v0.3.1.17 — 2026-10-21](#v03117--2026-10-21)
+*   [v0.3.1.16 — 2026-10-21](#v03116--2026-10-21)
+*   [v0.3.1.5 — 2026-10-13](#v0315--2026-10-13)
+*   [v0.3.1.2 — 2026-09-13](#v0312--2026-09-13)
+*   [v0.3.1.1 — 2026-09-05](#v0311--2026-09-05)
+*   [v0.3.1.0 — 2026-08-03](#v0310--2026-08-03)
+*   [v0.3.0.0 — 2026-08-02](#v0300--2026-08-02)
+*   [v0.2.0.1 — 2026-07-20](#v0201--2026-07-20)
 
 ## How to write a release entry
 
@@ -83,11 +84,53 @@ the template above, that's a lot of releases — but if it ever gets close:
 
 ## Unreleased
 
+## v0.3.1.27 — 2026-12-05 - Cached Home Feed and Page Fix
+
+The homepage reuses the site's own request, and the Releases view stays on the
+page animepahe is showing after a reload.
+
 ### Changed
+
+- **Homepage reuses the site's own request**: the poster grid's first page of
+  releases (`/api?m=airing&page=N`, the page animepahe itself opened on) is read
+  from the browser cache copy of the request animepahe already made, so the
+  extension no longer asks for it again. Paging through Latest Releases works
+  the same way: the grid triggers the site's own pager, waits for the site's
+  request and reads it from the cache, instead of requesting the page itself.
+  If that isn't possible, the page is fetched as before.
+- **One shared helper**: the Dub Detector and the poster grid now read the
+  site's cached request through the same file (`helpers/site-cache.js`).
+
+### Fixed
+
+- **Releases view opened on page 1 after a reload**: animepahe remembers which
+  page of Latest Releases you were on and loads it again when the home page
+  reloads, but the poster grid's **Releases** view always drew page 1, so the
+  two disagreed. If you were on page 6 and reloaded, the site was on page 6 and
+  the Releases view showed page 1. It now opens on the same page as the site
+  (page 6 in this example).
+- **How the page is found**: the Releases view follows the request animepahe
+  makes on its own when the page opens. It reads the page from the site's
+  response, then from the address of that request, then from the site's own
+  pager, and only falls back to page 1 when none of them is available. When the
+  site's response is already in the browser cache it is reused, so the reload no
+  longer sends a separate request for page 1.
+- **The page is kept**: if animepahe re-renders the home page and the grid is
+  put back, the Releases view stays on the page it was showing instead of going
+  back to page 1. **Try again** after a failed page load now retries the same
+  page.
+- **Dubbed view unchanged on purpose**: it still checks pages 1 to 3 of
+  releases, whichever page the Releases view is on, because it looks at the
+  newest releases and is not a page you browse.
+
+[Full changelog][full-changelog-v27]
+
+[full-changelog-v27]: https://github.com/abdullahkhfb/animepahe-enhancer/compare/v0.3.1.26...v0.3.1.27
 
 ## v0.3.1.26 — 2026-12-05 - Cached Release Request
 
-The Dub Detector makes one request fewer on every anime page.
+The Dub Detector makes one request fewer on every anime page, and Smart Search
+rows match the site's own.
 
 ### Changed
 
@@ -99,9 +142,21 @@ The Dub Detector makes one request fewer on every anime page.
   previous behaviour (fetching every page itself) now only runs as a fallback
   when no cached copy can be read.
 - **Smart Search rows look native**: extra results now use the site's own
-  search-result classes instead of custom styling, so they match
+  search-result classes (`.result-thumbnail`, `.result-metadata`,
+  `.result-title`, `.result-status`) instead of custom styling, so they match
   animepahe's own rows. Only the "also matching" line and the Did you mean
-  banner keep extension styling.
+  banner keep extension styling. Each row also shows the score and the same
+  `★ 4.1 · TV · 25 Eps · Spring 2016` status line as the site, with a
+  square-cropped poster.
+- **Smart Search docs**: the outdated extra-row illustration is removed.
+- **Docs**: the usage guide and feature reference show the extension's badges, buttons and toasts as
+  icons instead of repeating their names in text.
+- **Screenshots**: the home page, episode list, player and Continue Watching
+  screenshots (`sc1` to `sc4`) are refreshed with their 1280 × 800 store copies. The popup
+  screenshot (`sc5`) now shows the DUB Detector row expanded, with its Scan
+  homepage cards, Poster grid and Dubbed view options and the DUB group in the
+  Advanced tab, instead of Continue Watching. It matches v0.3.1.26.
+- The README version badge and screenshot descriptions match the current build.
 
 [Full changelog][full-changelog-v26]
 

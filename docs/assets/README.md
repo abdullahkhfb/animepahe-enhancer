@@ -68,7 +68,6 @@ Derived from [`content/helpers/icons.js`](/content/helpers/icons.js),
 | `check.svg`             | ![Check](check.svg)                             | Status Toast — `.ape-pill-ok` (`checkIcon` in `showStatus` success state)      |
 | `neutral-dot.svg`       | ![Neutral dot](neutral-dot.svg)                 | Status Toast — `.ape-pill-dot` (`showStatus` empty/paused state)               |
 | `ss-dym-badge.svg`      | ![Did you mean](ss-dym-badge.svg)               | Smart Search — `.ape-ss-dym` banner                                            |
-| `ss-extra-row.svg`      | ![Extra search row](ss-extra-row.svg)           | Smart Search — `li[data-ape-ss-extra="1"]` row                                 |
 | `skip-btn-icon.svg`     | ![Skip icon](skip-btn-icon.svg)                 | Intro / Outro Skip — `.ape-is-skip-icon`                                       |
 | `badge-skip-intro.svg`  | ![Skip Intro](badge-skip-intro.svg)             | Intro / Outro Skip — `.ape-is-skip-btn`                                        |
 | `scrubber-intro.svg`    | ![Intro scrubber](scrubber-intro.svg)           | Intro / Outro Skip — `.ape-is-hl-intro` (`#4f9dff`)                            |

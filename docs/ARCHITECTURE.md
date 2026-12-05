@@ -60,6 +60,8 @@
 │       ├── 📄 persist.js          # keepMounted() — re-adds injected menu items (tabs, bell) if the site rebuilds its DOM
 │       ├── 📄 throttler.js        # RequestThrottler — concurrency, interval+jitter, priority queue,
 │       │                          #   exponential backoff on 429/403, 60s pause on CF challenges
+│       ├── 📄 site-cache.js       # readSiteResponse() — reuses a response the site itself just fetched
+│       │                          #   (browser cache, only-if-cached) instead of requesting it again
 │       ├── 📄 browse-data.js      # Browse: filter definitions, list-page parser, cached filter lists,
 │       │                          #   budgeted poster lookups, Library, remembered view state
 │       ├── 📄 schedule-data.js    # Schedule: AniList weekly airing fetch, cache, animepahe-only title matching
