@@ -1,0 +1,27 @@
+{
+  "name": "animepahe-enhancer",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint src scripts",
+    "format": "eslint --fix src scripts",
+    "test": "vitest run",
+    "build": "node scripts/build.mjs firefox",
+    "build:chromium": "node scripts/build.mjs chromium",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build:chromium && npm run build"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.5",
+    "gts": "7.0.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

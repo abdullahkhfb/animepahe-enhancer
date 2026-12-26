@@ -3,7 +3,7 @@ name: Check
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, typescript]
 
 permissions:
   contents: read
@@ -19,28 +19,28 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Both manifests share one version
+      - run: npm ci
+
+      - name: Versions match
         run: |
-          firefox=$(jq -r .version manifest.json)
-          chromium=$(jq -r .version manifest.chromium.json)
-          if [ "$firefox" != "$chromium" ]; then
-            echo "manifest.json ($firefox) and manifest.chromium.json ($chromium) differ" >&2
+          expected=$(jq -r .version manifests/manifest.firefox.json)
+          chromium=$(jq -r .version manifests/manifest.chromium.json)
+          if [ "$expected" != "$chromium" ]; then
+            echo "Manifest versions differ: $expected and $chromium" >&2
             exit 1
           fi
 
-      - name: JavaScript parses
-        run: |
-          find . -name '*.js' -not -path './node_modules/*' -print0 |
-            xargs -0 -n1 node --check
+      - run: npm run check
 
       - name: Stylesheets follow the style guide
         run: |
-          if grep -rnE '!important' --include='*.css' popup content; then
+          if grep -rnE '!important' --include='*.css' src; then
             echo 'CSS must not use !important' >&2
             exit 1
           fi
-          if grep -rnE '^[^;/*]*#[A-Za-z_-][A-Za-z0-9_-]*[^;]*[{,]$' --include='*.css' popup content; then
+          if grep -rnE '^[^;/*]*#[A-Za-z_-][A-Za-z0-9_-]*[^;]*[{,]$' --include='*.css' src; then
             echo 'CSS must not use ID selectors' >&2
             exit 1
           fi

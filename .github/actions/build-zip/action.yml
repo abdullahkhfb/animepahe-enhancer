@@ -1,20 +1,7 @@
 name: Build extension zip
 description: >
-  Builds the store-ready extension zip. Single source of truth for what
-  gets excluded (docs, scripts, screenshots, dev-only files) — used by every
-  per-browser deploy workflow so the exclusion list never has to be kept
-  in sync across multiple files.
-
-  Firefox and Chromium need different `background` keys (Firefox only
-  understands `background.scripts`, Chrome/Edge only `background.service_worker`
-  and warn about `scripts`), so the repo keeps two manifests:
-  manifest.json (Firefox) and manifest.chromium.json (Chrome / Edge). For the
-  `chromium` build, the latter is packed into the zip as manifest.json.
-
-  Built archives (*.zip, *.xpi, *.crx) are always excluded, so a zip produced
-  earlier in the same job (e.g. the Firefox build) can never be swept into the
-  Chromium build. The font licence text files (popup/fonts/*.txt) are also
-  left out of every build; the font files themselves are still packed.
+  Builds the store-ready zip from dist/, which holds only what the extension
+  ships. Used by every per-browser deploy workflow.
 
 inputs:
   browser:
@@ -30,27 +17,26 @@ outputs:
 runs:
   using: composite
   steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - shell: bash
+      run: npm ci
+
     - id: build
       shell: bash
       env:
         BROWSER: ${{ inputs.browser }}
       run: |
-        EXCLUDES=(-x "*.git*" ".github/*" "*.md" ".gitignore" "LICENSE" "docs/*" "scripts/*" "screenshots/*" "manifest.chromium.json" "*.zip" "*.xpi" "*.crx" "popup/fonts/*.txt")
+        case "$BROWSER" in
+          firefox) ZIP=Animepahe-Enhancer-Firefox.zip ;;
+          chromium) ZIP=Animepahe-Enhancer-Chromium.zip ;;
+          *) echo "Unknown browser: $BROWSER" >&2; exit 1 ;;
+        esac
 
-        if [ "$BROWSER" = "chromium" ]; then
-          ZIP=Animepahe-Enhancer-Chromium.zip
-          rm -f "$ZIP"
-          zip -r "$ZIP" . "${EXCLUDES[@]}" -x "manifest.json"
-          TMP=$(mktemp -d)
-          cp manifest.chromium.json "$TMP/manifest.json"
-          (cd "$TMP" && zip "$GITHUB_WORKSPACE/$ZIP" manifest.json)
-        elif [ "$BROWSER" = "firefox" ]; then
-          ZIP=Animepahe-Enhancer-Firefox.zip
-          rm -f "$ZIP"
-          zip -r "$ZIP" . "${EXCLUDES[@]}"
-        else
-          echo "Unknown browser: $BROWSER" >&2
-          exit 1
-        fi
+        node scripts/build.mjs "$BROWSER"
+        rm -f "$ZIP"
+        (cd dist && zip -r "../$ZIP" .)
 
         echo "zip-path=$ZIP" >> "$GITHUB_OUTPUT"
