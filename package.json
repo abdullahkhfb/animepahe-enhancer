@@ -8,8 +8,8 @@
   },
   "scripts": {
     "typecheck": "tsc",
-    "lint": "eslint src scripts",
-    "format": "eslint --fix src scripts",
+    "lint": "eslint src scripts tests",
+    "format": "eslint --fix src scripts tests",
     "test": "vitest run",
     "build": "node scripts/build.mjs firefox",
     "build:chromium": "node scripts/build.mjs chromium",
