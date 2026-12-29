@@ -43,6 +43,14 @@ export function readEpisodeNumber(page: Document): string | undefined {
   );
 }
 
+/** The numbers in the episode menu, which lists every episode of the anime. */
+export function readListedEpisodes(page: Document): number[] {
+  const links = page.querySelectorAll(PLAY_SELECTORS.episodeLinks);
+  return [...links]
+    .map(link => Number(/\d+(?:\.\d+)?/.exec(link.textContent ?? '')?.[0]))
+    .filter(number => Number.isFinite(number));
+}
+
 export function readPosterUrl(page: Document): string {
   const image = page.querySelector(PLAY_SELECTORS.poster);
   return image?.getAttribute('data-src') ?? image?.getAttribute('src') ?? '';

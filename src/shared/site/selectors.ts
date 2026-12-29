@@ -10,6 +10,7 @@ export const PLAY_SELECTORS = {
   poster: '.theatre-info .anime-poster img',
   episodeMenu: '#episodeMenu',
   activeEpisode: '#scrollArea .active',
+  episodeLinks: '#scrollArea .dropdown-item',
   releases: '#resolutionMenu .dropdown-item[data-src]',
   previousLink: 'div.prequel > a[href]',
   nextLink: 'div.sequel > a[href]',
