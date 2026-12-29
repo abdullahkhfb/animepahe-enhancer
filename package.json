@@ -9,11 +9,13 @@
   "scripts": {
     "typecheck": "tsc",
     "lint": "eslint src scripts tests",
-    "format": "eslint --fix src scripts tests",
+    "format": "eslint --fix src scripts tests && prettier --write \"src/**/*.css\"",
     "test": "vitest run",
     "build": "node scripts/build.mjs firefox",
     "build:chromium": "node scripts/build.mjs chromium",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build:chromium && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run lint:css && npm run lint:html && npm test && npm run build:chromium && npm run build",
+    "lint:css": "stylelint \"src/**/*.css\" && prettier --check \"src/**/*.css\"",
+    "lint:html": "html-validate \"src/**/*.html\""
   },
   "devDependencies": {
     "@types/chrome": "0.3.10",
@@ -21,7 +23,10 @@
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "gts": "7.0.0",
+    "html-validate": "11.28.0",
     "jsdom": "29.1.1",
+    "prettier": "3.10.2",
+    "stylelint": "16.26.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

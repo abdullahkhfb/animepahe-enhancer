@@ -34,16 +34,5 @@ jobs:
 
       - run: npm run check
 
-      - name: Stylesheets follow the style guide
-        run: |
-          if grep -rnE '!important' --include='*.css' src; then
-            echo 'CSS must not use !important' >&2
-            exit 1
-          fi
-          if grep -rnE '^[^;/*]*#[A-Za-z_-][A-Za-z0-9_-]*[^;]*[{,]$' --include='*.css' src; then
-            echo 'CSS must not use ID selectors' >&2
-            exit 1
-          fi
-
       - name: Tables of contents are up to date
         run: python3 scripts/update-toc.py --check
