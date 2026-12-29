@@ -1,0 +1,97 @@
+/* The status pill */
+
+@keyframes ape-pill-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ape-pill {
+  align-items: center;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  background: rgba(14, 14, 16, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  bottom: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
+  color: #f1f1f1;
+  display: flex;
+  font:
+    500 13px/1.4 Inter,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  gap: 10px;
+  max-width: 360px;
+  min-height: 36px;
+  opacity: 0;
+  padding: 0 16px;
+  pointer-events: none;
+  position: fixed;
+  right: 14px;
+  transition: opacity 0.45s;
+  z-index: 2147483647;
+}
+
+.ape-pill-visible {
+  opacity: 1;
+}
+
+.ape-pill-dot {
+  background: #6b6e78;
+  border-radius: 50%;
+  flex: none;
+  height: 8px;
+  margin: 0 7px;
+  width: 8px;
+}
+
+.ape-pill-chip {
+  align-items: center;
+  background: rgba(213, 1, 91, 0.22);
+  border-radius: 50%;
+  color: #ff5c9d;
+  display: flex;
+  flex: none;
+  height: 22px;
+  justify-content: center;
+  width: 22px;
+}
+
+.ape-pill-chip svg {
+  height: 12px;
+  width: 12px;
+}
+
+.ape-pill-spin {
+  align-items: center;
+  display: flex;
+  flex: none;
+  height: 22px;
+  justify-content: center;
+  width: 22px;
+}
+
+.ape-pill-spin i {
+  animation: ape-pill-spin 0.8s linear infinite;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  border-top-color: #ff4d94;
+  box-sizing: border-box;
+  height: 12px;
+  width: 12px;
+}
+
+.ape-pill-detail {
+  color: #a3a3a3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ape-pill-spin i {
+    animation-duration: 2s;
+  }
+}

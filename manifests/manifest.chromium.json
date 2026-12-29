@@ -57,6 +57,9 @@
       "js": [
         "content/site_page.js"
       ],
+      "css": [
+        "content/ui/pill.css"
+      ],
       "run_at": "document_idle"
     },
     {
