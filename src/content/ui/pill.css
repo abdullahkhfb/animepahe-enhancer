@@ -95,3 +95,51 @@
     animation-duration: 2s;
   }
 }
+
+.ape-pill-count {
+  flex: none;
+  height: 22px;
+  position: relative;
+  width: 22px;
+}
+
+.ape-pill-count svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.ape-pill-count b {
+  align-items: center;
+  color: #fff;
+  display: flex;
+  font-size: 10px;
+  font-weight: 700;
+  inset: 0;
+  justify-content: center;
+  position: absolute;
+}
+
+.ape-pill-action {
+  pointer-events: auto;
+  background: none;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
+  color: #ff5c9d;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0 0 0 4px;
+  padding: 0 0 0 12px;
+}
+
+.ape-pill-action:hover {
+  color: #fff;
+}
+
+.ape-pill-action:focus-visible {
+  outline: 2px solid #ff5c9d;
+  outline-offset: 4px;
+}
