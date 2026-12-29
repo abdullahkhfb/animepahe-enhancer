@@ -1,0 +1,21 @@
+/* The player in full screen, owned by the page. The long selectors outrank
+   the site's own. */
+
+.main .content-wrapper .theatre .player:fullscreen {
+  background: #000;
+  height: 100%;
+  margin: 0;
+  max-width: none;
+  width: 100%;
+}
+
+.main .content-wrapper .theatre .player:fullscreen .embed-responsive {
+  height: 100%;
+  max-height: none;
+  padding: 0;
+}
+
+.main .content-wrapper .theatre .player:fullscreen .prequel,
+.main .content-wrapper .theatre .player:fullscreen .sequel {
+  display: none;
+}

@@ -4,7 +4,10 @@
  */
 
 import type {FeatureToggles, Settings} from '../../shared/settings/settings.js';
+import {BingeWatch} from './binge_watch/binge_watch.js';
+import {ContinueWatching} from './continue_watching/continue_watching.js';
 import type {Feature} from './feature.js';
+import {IntroSkip} from './intro_skip/intro_skip.js';
 import {SkipWait} from './skip_wait/skip_wait.js';
 
 /** How one feature is switched on and configured. */
@@ -17,6 +20,34 @@ export interface FeatureEntry {
 }
 
 export const FEATURES: FeatureEntry[] = [
+  // First, so it is listening before Binge Watch loads the player.
+  {
+    name: 'continue_watching',
+    enabledKey: 'cwEnabled',
+    settingKeys: ['cwMaxEntries'],
+    create: settings => new ContinueWatching(settings),
+  },
+  {
+    name: 'intro_skip',
+    enabledKey: 'introSkipEnabled',
+    settingKeys: [
+      'introSkipAutoSkip',
+      'introSkipShowHighlights',
+      'introSkipButtonAutoHideMs',
+      'introSkipPollMs',
+      'introSkipDefaultOpDuration',
+      'introSkipDefaultEdDuration',
+      'introSkipDbRefreshHours',
+      'introSkipIdCacheHours',
+    ],
+    create: settings => new IntroSkip(settings),
+  },
+  {
+    name: 'binge_watch',
+    enabledKey: 'bingeWatchEnabled',
+    settingKeys: ['bingeWatchCountdownMs'],
+    create: settings => new BingeWatch(settings),
+  },
   {
     name: 'skip_wait',
     enabledKey: 'skipWaitEnabled',
