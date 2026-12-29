@@ -58,7 +58,8 @@
         "content/site_page.js"
       ],
       "css": [
-        "content/ui/pill.css"
+        "content/ui/pill.css",
+        "content/features/binge_watch/binge_watch.css"
       ],
       "run_at": "document_idle"
     },
@@ -68,6 +69,9 @@
       ],
       "js": [
         "content/kwik_frame.js"
+      ],
+      "css": [
+        "content/player/skip_button.css"
       ],
       "run_at": "document_end",
       "all_frames": true
