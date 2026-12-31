@@ -10,6 +10,11 @@ function findFrames(): HTMLIFrameElement[] {
   return [...document.querySelectorAll<HTMLIFrameElement>(FRAME_SELECTOR)];
 }
 
+/** Lets a frame start playing by itself, with sound. */
+export function allowAutoplayIn(frame: Element | null): void {
+  frame?.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
+}
+
 export function sendToPlayers(message: PlayerMessage): void {
   for (const frame of findFrames()) {
     frame.contentWindow?.postMessage(message, '*');

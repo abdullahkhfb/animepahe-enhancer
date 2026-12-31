@@ -1,5 +1,9 @@
 import {describe, expect, it} from 'vitest';
-import {upsertEntry} from '../../../src/content/features/continue_watching/watch_progress.js';
+import {
+  isSameEpisode,
+  removeRepeats,
+  upsertEntry,
+} from '../../../src/content/features/continue_watching/watch_progress.js';
 import type {WatchEntry} from '../../../src/shared/storage/saved_data.js';
 
 function entry(show: string, episode: string, extra = {}): WatchEntry {
@@ -25,6 +29,15 @@ describe('upsertEntry', () => {
 
     expect(result.map(item => item.epSession)).toEqual(['2', '1']);
     expect(result.map(item => item.animeSession)).toEqual(['b', 'a']);
+  });
+
+  it('knows a show whose ID the site has changed', () => {
+    const old = entry('a', '1', {animeTitle: 'Show Season 2', time: 600});
+    const now = entry('b', '9', {animeTitle: 'Show Season 2'});
+
+    expect(isSameEpisode(old, now)).toBe(true);
+    expect(upsertEntry([old], now, undefined, 5)).toHaveLength(1);
+    expect(removeRepeats([now, old])).toEqual([now]);
   });
 
   it('keeps the episode image saved earlier', () => {

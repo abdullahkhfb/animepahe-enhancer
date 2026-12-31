@@ -24,7 +24,7 @@ export const FEATURES: FeatureEntry[] = [
   {
     name: 'continue_watching',
     enabledKey: 'cwEnabled',
-    settingKeys: ['cwMaxEntries'],
+    settingKeys: ['cwMaxEntries', 'cwCardsPerPage', 'cwClassicLayout'],
     create: settings => new ContinueWatching(settings),
   },
   {
