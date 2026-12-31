@@ -34,6 +34,18 @@ function lineIcon(size: number, width: number, path: string): SVGElement {
 
 export const ICONS = {
   check: () => lineIcon(12, 3.5, 'M5 12l5 5 9-10'),
+  play: () => {
+    const icon = createSvg('svg', {
+      viewBox: '0 0 24 24',
+      width: 20,
+      height: 20,
+      fill: 'currentColor',
+      'aria-hidden': 'true',
+      focusable: 'false',
+    });
+    icon.append(createSvg('path', {d: 'M8 5.5v13l11-6.5z'}));
+    return icon;
+  },
   close: () => lineIcon(12, 3, 'M6 6l12 12M18 6L6 18'),
   skip: () => {
     const icon = lineIcon(12, 2.4, 'M19 5v14');

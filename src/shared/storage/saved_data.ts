@@ -15,6 +15,8 @@ export interface WatchEntry {
   time: number;
   duration: number;
   thumbKind?: string;
+  /** The lowest episode number the site lists for this season. */
+  firstEpisode?: number;
 }
 
 /** A show the user follows for new episodes. */

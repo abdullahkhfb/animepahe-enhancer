@@ -28,6 +28,10 @@ export const PLAYER_MESSAGES = {
   setRanges: 'AP_IS_SET_RANGES',
   playerReady: 'AP_IS_READY',
   ended: 'AP_BW_ENDED',
+  nextAvailable: 'AP_NEXT_AVAILABLE',
+  playNext: 'AP_PLAY_NEXT',
+  /** The video is on screen, or is waiting for the viewer to press play. */
+  started: 'AP_PLAYER_STARTED',
   toggleFullscreen: 'AP_BW_TOGGLE_FULLSCREEN',
   fullscreenDenied: 'AP_BW_FULLSCREEN_DENIED',
 } as const;
@@ -63,6 +67,9 @@ export type PlayerMessage =
   | {type: typeof PLAYER_MESSAGES.updateTime; time: number; duration: number}
   | {type: typeof PLAYER_MESSAGES.playerReady}
   | {type: typeof PLAYER_MESSAGES.ended}
+  | {type: typeof PLAYER_MESSAGES.nextAvailable; hasNext: boolean}
+  | {type: typeof PLAYER_MESSAGES.playNext}
+  | {type: typeof PLAYER_MESSAGES.started}
   | {type: typeof PLAYER_MESSAGES.toggleFullscreen}
   | {type: typeof PLAYER_MESSAGES.fullscreenDenied};
 

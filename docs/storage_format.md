@@ -8,7 +8,7 @@ name and format here.
 | Key | Value |
 | --- | --- |
 | `ape_settings` | Settings object |
-| `ape_cw_v1` | JSON **string**: watch entries, newest first |
+| `ape_cw_v1` | JSON **string**: watch entries, newest first. `firstEpisode` is optional |
 | `ape_cw_snaps` | `{<episode session>: <image URL>}` |
 | `ape_pg_view` | Poster grid view name |
 | `ape_sc_notify_v1` | `{v: 1, follow, feed, checkedAt}` |
