@@ -4,6 +4,8 @@
  */
 
 import {EPISODE_EVENT} from '../../../shared/messages.js';
+import {allowAutoplayIn} from '../../player/player_frames.js';
+import {isWatchFrame} from '../../player/watch_mode.js';
 import {requestThrottler} from '../../../shared/request_throttler.js';
 import {
   type PlayRelease,
@@ -20,10 +22,8 @@ const CONTENTS = [
   '.theatre-info',
 ];
 
-/** Lets the player start by itself, with sound, after it changes. */
 export function allowAutoplay(page: Document): void {
-  const frame = page.querySelector(FRAME_SELECTOR);
-  frame?.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
+  allowAutoplayIn(page.querySelector(FRAME_SELECTOR));
 }
 
 /** The release most like the current one: audio first, then quality. */
@@ -85,7 +85,9 @@ export async function loadEpisode(url: URL): Promise<void> {
   if (!release || !frame) throw new Error('No player for the next episode');
 
   // The address first: everything read from here on is the new episode's.
-  history.pushState(null, '', url);
+  // In the viewer, Back should leave it rather than step through episodes.
+  if (isWatchFrame()) history.replaceState(null, '', url);
+  else history.pushState(null, '', url);
   document.title = next.title;
   for (const selector of CONTENTS) replaceContents(next, selector);
   replaceArrows(next);

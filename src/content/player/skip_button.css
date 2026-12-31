@@ -143,3 +143,8 @@
     transition: none;
   }
 }
+
+/* Above the skip button, which can show at the same time. */
+.ape-next-button.ape-skip-button {
+  bottom: 112px;
+}

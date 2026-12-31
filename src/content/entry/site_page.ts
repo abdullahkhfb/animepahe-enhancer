@@ -12,6 +12,9 @@ import {getPageType} from '../../shared/site/urls.js';
 import {loadSettings} from '../../shared/storage/storage.js';
 import {STORAGE_KEYS} from '../../shared/storage/storage_keys.js';
 import {FeatureRunner} from '../features/feature_registry.js';
+import {setUpNextEpisode} from '../player/next_episode.js';
+import {setUpWatchFrame} from '../player/watch_frame.js';
+import {isWatchFrame} from '../player/watch_mode.js';
 
 function applyThrottlerSettings(settings: Settings): void {
   requestThrottler.updateOptions({
@@ -25,10 +28,11 @@ function applyThrottlerSettings(settings: Settings): void {
 
 async function main(): Promise<void> {
   // The home page only needs its markup; other pages wait for the load event.
-  const isHome = getPageType(location.pathname) === 'home';
+  // The viewer must not wait for the page's ads and images either.
+  const isQuick = isWatchFrame() || getPageType(location.pathname) === 'home';
   const isReady = await whenSiteReady({
-    settleMs: isHome ? 0 : 800,
-    waitForLoad: !isHome,
+    settleMs: isQuick ? 0 : 800,
+    waitForLoad: !isQuick,
   });
   if (!isReady) return;
 
@@ -43,7 +47,11 @@ async function main(): Promise<void> {
       void apply(resolveSettings(change.newValue));
     }
   });
+  if (getPageType(location.pathname) === 'player') setUpNextEpisode();
   await apply(await loadSettings());
+  // After the features, which must be listening before the player loads.
+  if (isWatchFrame()) setUpWatchFrame();
 }
 
-void main();
+// Runs in frames only for the viewer, not for any other embedded page.
+if (window === window.top || isWatchFrame()) void main();

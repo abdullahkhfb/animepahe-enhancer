@@ -7,6 +7,7 @@ import {resolveSettings} from '../../shared/settings/settings.js';
 import {loadSettings} from '../../shared/storage/storage.js';
 import {STORAGE_KEYS} from '../../shared/storage/storage_keys.js';
 import {IntroSkipper} from '../player/intro_skipper.js';
+import {offerNextEpisode} from '../player/next_button.js';
 import {redirectFullscreen} from '../player/page_fullscreen.js';
 import {
   reportProgress,
@@ -16,10 +17,36 @@ import {
 } from '../player/resume_playback.js';
 
 /** The page starts listening late, so readiness is announced again. */
-const READY_REPEAT_MS = [800, 2500];
+const READY_REPEAT_MS = [200, 800, 2500];
 const DEFAULT_REPORT_MS = 2000;
 /** With no saved time by now, the page isn't going to send one. */
 const RESTORE_TIMEOUT_MS = 6000;
+
+/** True when the play page holding this frame is itself in a frame. */
+function isInViewer(): boolean {
+  return window.parent !== window.top;
+}
+
+/** A blocked video is shown after this long, so it can be clicked. */
+const BLOCKED_AFTER_MS = 4000;
+
+/** Tells the page once there is something to show. */
+function reportStart(video: HTMLVideoElement, isSettled: () => boolean): void {
+  let isReported = false;
+  const report = () => {
+    if (isReported) return;
+    isReported = true;
+    sendToPage({type: PLAYER_MESSAGES.started});
+  };
+  // Not before the seek to the saved time, or the start would flash by.
+  video.addEventListener('timeupdate', () => {
+    if (!video.paused && !video.seeking && isSettled()) report();
+  });
+  const reportIfBlocked = () =>
+    setTimeout(() => video.paused && report(), BLOCKED_AFTER_MS);
+  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) reportIfBlocked();
+  else video.addEventListener('loadeddata', reportIfBlocked, {once: true});
+}
 
 async function attach(video: HTMLVideoElement): Promise<void> {
   const settings = await loadSettings().catch(() => undefined);
@@ -31,16 +58,24 @@ async function attach(video: HTMLVideoElement): Promise<void> {
     settings?.playerUpdateInterval || DEFAULT_REPORT_MS,
     () => isRestored || Date.now() - attachedAt > RESTORE_TIMEOUT_MS,
   );
+  let isBingeOn = !!settings?.bingeWatchEnabled;
+  let hasNext = false;
+  // Full screen must belong to the page whenever the episode can be swapped.
+  const needsPageFullscreen = () => isInViewer() || isBingeOn || hasNext;
   const fullscreen = redirectFullscreen(
     () => sendToPage({type: PLAYER_MESSAGES.toggleFullscreen}),
-    !!settings?.bingeWatchEnabled,
+    needsPageFullscreen(),
+  );
+  const nextButton = offerNextEpisode(video, () =>
+    sendToPage({type: PLAYER_MESSAGES.playNext}),
   );
   chrome.storage.onChanged.addListener((changes, area) => {
     const change = changes[STORAGE_KEYS.settings];
     if (area !== 'local' || !change) return;
     const next = resolveSettings(change.newValue);
     setReportInterval(next.playerUpdateInterval);
-    fullscreen.setEnabled(next.bingeWatchEnabled);
+    isBingeOn = next.bingeWatchEnabled;
+    fullscreen.setEnabled(needsPageFullscreen());
   });
 
   const skipper = new IntroSkipper(video);
@@ -54,11 +89,16 @@ async function attach(video: HTMLVideoElement): Promise<void> {
       isRestored = true;
     } else if (message?.type === PLAYER_MESSAGES.setRanges) {
       skipper.configure(message);
+    } else if (message?.type === PLAYER_MESSAGES.nextAvailable) {
+      hasNext = message.hasNext;
+      nextButton.setAvailable(hasNext);
+      fullscreen.setEnabled(needsPageFullscreen());
     } else if (message?.type === PLAYER_MESSAGES.fullscreenDenied) {
       fullscreen.setEnabled(false);
     }
   });
 
+  reportStart(video, () => isRestored || Date.now() - attachedAt > 2500);
   startPlayback(video);
   const announce = () => {
     if (!isRestored) sendToPage({type: PLAYER_MESSAGES.requestTime});

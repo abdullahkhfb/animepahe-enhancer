@@ -4,14 +4,14 @@
  */
 
 import {Lifecycle} from '../../../shared/lifecycle.js';
-import {PLAYER_MESSAGES} from '../../../shared/messages.js';
+import {EPISODE_EVENT, PLAYER_MESSAGES} from '../../../shared/messages.js';
 import type {Settings} from '../../../shared/settings/settings.js';
 import {
   findClickToLoad,
   readAdjacentEpisodes,
 } from '../../../shared/site/play_page.js';
 import {getPageType} from '../../../shared/site/urls.js';
-import {readPlayerMessage, sendToPlayers} from '../../player/player_frames.js';
+import {readPlayerMessage} from '../../player/player_frames.js';
 import {hidePill, showPill} from '../../ui/pill.js';
 import type {Feature} from '../feature.js';
 import {allowAutoplay, loadEpisode} from './episode_loader.js';
@@ -28,12 +28,13 @@ export class BingeWatch implements Feature {
     this.lifecycle.listen(window, 'message', event => {
       const message = readPlayerMessage(event);
       if (message?.type === PLAYER_MESSAGES.ended) this.playNext();
-      if (message?.type === PLAYER_MESSAGES.toggleFullscreen) {
-        void this.toggleFullscreen();
-      }
     });
-    // The address no longer matches the page after going back.
-    this.lifecycle.listen(window, 'popstate', () => location.reload());
+    // The viewer moved on with the button before the countdown ran out.
+    this.lifecycle.listen(window, EPISODE_EVENT, () => {
+      if (this.countdown === undefined) return;
+      this.stopCountdown();
+      hidePill();
+    });
     allowAutoplay(document);
     findClickToLoad(document)?.click();
   }
@@ -92,23 +93,6 @@ export class BingeWatch implements Feature {
       // A normal page load still gets there, but leaves full screen.
       console.warn('[animepahe-enhancer] Binge Watch:', error);
       location.assign(url);
-    }
-  }
-
-  private async toggleFullscreen(): Promise<void> {
-    const player = document.querySelector('.theatre .player');
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await player?.requestFullscreen();
-    } catch (error) {
-      // The player's own button takes over again from the next press.
-      console.warn('[animepahe-enhancer] Full screen refused:', error);
-      sendToPlayers({type: PLAYER_MESSAGES.fullscreenDenied});
-      showPill({
-        icon: 'dot',
-        text: 'Press full screen again',
-        autohideMs: 3000,
-      });
     }
   }
 

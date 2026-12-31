@@ -11,7 +11,7 @@ export class SkipButton {
   private readonly label = document.createElement('span');
   private hideTimer?: ReturnType<typeof setTimeout>;
 
-  constructor(onClick: () => void) {
+  constructor(onClick: () => void, extraClass = '') {
     const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
     const path = document.createElementNS(SVG_NAMESPACE, 'path');
     icon.setAttribute('viewBox', '0 0 24 24');
@@ -22,7 +22,7 @@ export class SkipButton {
     icon.append(path);
 
     this.button.type = 'button';
-    this.button.className = 'ape-skip-button';
+    this.button.className = `ape-skip-button ${extraClass}`.trim();
     this.button.append(icon, this.label);
     this.button.addEventListener('click', onClick);
     document.body.append(this.button);

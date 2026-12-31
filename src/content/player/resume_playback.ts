@@ -50,12 +50,18 @@ export function startPlayback(video: HTMLVideoElement): void {
   video.addEventListener('canplay', play, {once: true});
   play();
 
+  // `paused` turns false as soon as play is asked for, even if it then fails,
+  // so only real playback ends the retries.
+  let hasPlayed = false;
+  video.addEventListener('playing', () => (hasPlayed = true), {once: true});
+
   let attempts = 0;
   const retry = setInterval(() => {
-    if (!video.paused || ++attempts > PLAY_ATTEMPTS) {
+    if (hasPlayed || ++attempts > PLAY_ATTEMPTS) {
       clearInterval(retry);
       return;
     }
+    if (!video.paused) return;
     document.querySelector<HTMLElement>(OVERLAY_SELECTOR)?.click();
     play();
   }, PLAY_RETRY_MS);
