@@ -6,6 +6,7 @@
 import type {FeatureToggles, Settings} from '../../shared/settings/settings.js';
 import {BingeWatch} from './binge_watch/binge_watch.js';
 import {ContinueWatching} from './continue_watching/continue_watching.js';
+import {DubBadges} from './dub_badges/dub_badges.js';
 import type {Feature} from './feature.js';
 import {IntroSkip} from './intro_skip/intro_skip.js';
 import {SkipWait} from './skip_wait/skip_wait.js';
@@ -26,6 +27,12 @@ export const FEATURES: FeatureEntry[] = [
     enabledKey: 'cwEnabled',
     settingKeys: ['cwMaxEntries', 'cwCardsPerPage', 'cwClassicLayout'],
     create: settings => new ContinueWatching(settings),
+  },
+  {
+    name: 'dub_badges',
+    enabledKey: 'dubEnabled',
+    settingKeys: ['dubHomeScanEnabled', 'dubHomeBatchSize', 'cacheTtlHours'],
+    create: settings => new DubBadges(settings),
   },
   {
     name: 'intro_skip',

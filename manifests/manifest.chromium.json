@@ -61,7 +61,8 @@
         "content/ui/pill.css",
         "content/features/binge_watch/binge_watch.css",
         "content/features/continue_watching/continue_watching.css",
-        "content/features/continue_watching/watch_overlay.css"
+        "content/features/continue_watching/watch_overlay.css",
+        "content/features/dub_badges/dub_badges.css"
       ],
       "run_at": "document_idle",
       "all_frames": true

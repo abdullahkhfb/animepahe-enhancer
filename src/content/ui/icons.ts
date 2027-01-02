@@ -46,6 +46,11 @@ export const ICONS = {
     icon.append(createSvg('path', {d: 'M8 5.5v13l11-6.5z'}));
     return icon;
   },
+  mic: () => {
+    const icon = lineIcon(11, 2.4, 'M5 11a7 7 0 0 0 14 0M12 18v4');
+    icon.prepend(createSvg('rect', {x: 9, y: 2, width: 6, height: 12, rx: 3}));
+    return icon;
+  },
   close: () => lineIcon(12, 3, 'M6 6l12 12M18 6L6 18'),
   skip: () => {
     const icon = lineIcon(12, 2.4, 'M19 5v14');
